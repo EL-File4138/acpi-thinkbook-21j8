@@ -3083,16 +3083,27 @@ def _install_copies(digest: str, expected_hashes: dict[str, str]) -> Path:
         raise RuntimeError("install_copies requires root (effective uid 0)")
     dest = _LIBEXEC_BASE / digest
     _run_priv(["/usr/bin/mkdir", "-p", str(dest)])
-    name_to_entry: dict[str, tuple[Path, str]] = {
-        "validation_harness.py": (HARNESS_PATH, "tools/validation_harness.py"),
-        "validation_core.py": (CORE_PATH, "tools/validation_core.py"),
-        "capture_auto_reset.py": (CAPTURE_PATH, "tools/capture_auto_reset.py"),
-        "__init__.py": (INIT_PATH, "tools/__init__.py"),
-        "VALIDATION_PLAN.md": (PROJECT / "VALIDATION_PLAN.md", "VALIDATION_PLAN.md"),
-        "thinkbook_validation.ko": (BACKEND_MODULE, "thinkbook_validation.ko"),
-        "thinkbook_wmi_fan.ko": (READ_ONLY_KO, "thinkbook_wmi_fan.ko"),
+    tools_dest = dest / "tools"
+    _run_priv(["/usr/bin/mkdir", "-p", str(tools_dest)])
+    name_to_entry: dict[Path, tuple[Path, str]] = {
+        Path("tools/validation_harness.py"): (
+            HARNESS_PATH,
+            "tools/validation_harness.py",
+        ),
+        Path("tools/validation_core.py"): (CORE_PATH, "tools/validation_core.py"),
+        Path("tools/capture_auto_reset.py"): (
+            CAPTURE_PATH,
+            "tools/capture_auto_reset.py",
+        ),
+        Path("tools/__init__.py"): (INIT_PATH, "tools/__init__.py"),
+        Path("VALIDATION_PLAN.md"): (
+            PROJECT / "VALIDATION_PLAN.md",
+            "VALIDATION_PLAN.md",
+        ),
+        Path("thinkbook_validation.ko"): (BACKEND_MODULE, "thinkbook_validation.ko"),
+        Path("thinkbook_wmi_fan.ko"): (READ_ONLY_KO, "thinkbook_wmi_fan.ko"),
     }
-    for dst_name, (src, artifact_key) in name_to_entry.items():
+    for dst_rel, (src, artifact_key) in name_to_entry.items():
         if not src.exists():
             raise RuntimeError(f"required source {artifact_key} not found")
         expected_hash = expected_hashes.get(artifact_key, "")
@@ -3103,13 +3114,15 @@ def _install_copies(digest: str, expected_hashes: dict[str, str]) -> Path:
             raise RuntimeError(
                 f"source hash mismatch for {artifact_key}: {src_hash[:16]} != {expected_hash[:16]}"
             )
-        dst = dest / dst_name
+        dst = dest / dst_rel
         shutil.copy2(src, dst)
         os.chmod(str(dst), 0o644)
         os.chown(str(dst), 0, 0)
         dst_hash = _sha256_path(dst)
         if dst_hash != src_hash:
-            raise RuntimeError(f"copy hash mismatch: {dst_name}")
+            raise RuntimeError(f"copy hash mismatch: {dst_rel}")
+    os.chmod(str(tools_dest), 0o755)
+    os.chown(str(tools_dest), 0, 0)
     os.chmod(str(dest), 0o755)
     os.chown(str(dest), 0, 0)
     return dest
@@ -3121,7 +3134,7 @@ def _generate_resume_unit(run_dir: Path) -> str:
     digest = auth.get("manifest_digest", "")[:16]
     expected_hashes = auth.get("artifacts_sha256", {})
     libexec = _install_copies(digest, expected_hashes)
-    harness_abspath = libexec / "validation_harness.py"
+    harness_abspath = libexec / "tools" / "validation_harness.py"
     run_dir_esc = shlex.quote(str(run_dir))
     return textwrap.dedent(f"""\
     [Unit]

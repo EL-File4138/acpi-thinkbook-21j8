@@ -12,6 +12,7 @@ import csv
 import fcntl
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -500,7 +501,9 @@ class TestSystemdInstalledCopies(unittest.TestCase):
         try:
             _, _st, _auth = _write_full_run(td)
             unit = vc._generate_resume_unit(td)
-            self.assertIn(str(inst_mock.return_value), unit)
+            self.assertIn(
+                str(inst_mock.return_value / "tools" / "validation_harness.py"), unit
+            )
         finally:
             import shutil
 
@@ -1063,12 +1066,13 @@ class TestInstalledServiceFromTempTree(unittest.TestCase):
         td = _temp_run_dir()
         tmp_root = td / "libexec" / "testdigest"
         tmp_root.mkdir(parents=True)
-        (tmp_root / "validation_harness.py").write_text("# test")
+        (tmp_root / "tools").mkdir()
+        (tmp_root / "tools" / "validation_harness.py").write_text("# test")
         try:
             _m, _st, _a = _write_full_run(td)
             with mock.patch("validation_core._install_copies", return_value=tmp_root):
                 unit = vc._generate_resume_unit(td)
-            self.assertIn(str(tmp_root / "validation_harness.py"), unit)
+            self.assertIn(str(tmp_root / "tools" / "validation_harness.py"), unit)
             self.assertIn("/usr/bin/python3 -I", unit)
             self.assertIn("--noninteractive", unit)
         finally:
@@ -1080,7 +1084,8 @@ class TestInstalledServiceFromTempTree(unittest.TestCase):
         td = _temp_run_dir()
         tmp_root = td / "libexec" / "digest2"
         tmp_root.mkdir(parents=True)
-        (tmp_root / "validation_harness.py").write_text("# test")
+        (tmp_root / "tools").mkdir()
+        (tmp_root / "tools" / "validation_harness.py").write_text("# test")
         try:
             _m, _st, _a = _write_full_run(td)
             with mock.patch("validation_core._install_copies", return_value=tmp_root):
@@ -1090,6 +1095,110 @@ class TestInstalledServiceFromTempTree(unittest.TestCase):
         finally:
             import shutil
 
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_staged_package_runs_under_isolated_python(self):
+        import shutil
+
+        td = Path(tempfile.mkdtemp(prefix="thinkbook-installed-smoke-"))
+        source = td / "source"
+        source_tools = source / "tools"
+        source_tools.mkdir(parents=True)
+        try:
+            source_paths = {
+                "tools/validation_harness.py": source_tools / "validation_harness.py",
+                "tools/validation_core.py": source_tools / "validation_core.py",
+                "tools/capture_auto_reset.py": source_tools / "capture_auto_reset.py",
+                "tools/__init__.py": source_tools / "__init__.py",
+                "VALIDATION_PLAN.md": source / "VALIDATION_PLAN.md",
+                "thinkbook_validation.ko": source / "thinkbook_validation.ko",
+                "thinkbook_wmi_fan.ko": source / "thinkbook_wmi_fan.ko",
+            }
+            shutil.copy2(vc.HARNESS_PATH, source_paths["tools/validation_harness.py"])
+            shutil.copy2(vc.CORE_PATH, source_paths["tools/validation_core.py"])
+            shutil.copy2(vc.CAPTURE_PATH, source_paths["tools/capture_auto_reset.py"])
+            shutil.copy2(vc.INIT_PATH, source_paths["tools/__init__.py"])
+            shutil.copy2(
+                vc.PROJECT / "VALIDATION_PLAN.md", source_paths["VALIDATION_PLAN.md"]
+            )
+            source_paths["thinkbook_validation.ko"].write_bytes(b"validation module")
+            source_paths["thinkbook_wmi_fan.ko"].write_bytes(b"read-only module")
+            expected_hashes = {
+                key: vc._sha256_path(path) for key, path in source_paths.items()
+            }
+            chown_calls: list[tuple[Path, int, int]] = []
+
+            def run_direct(cmd, *, input_text=None, timeout=120):
+                return vc._run_cmd(cmd, input_text=input_text, timeout=timeout)
+
+            def record_chown(path, uid, gid):
+                chown_calls.append((Path(path), uid, gid))
+
+            with (
+                mock.patch.object(vc, "PROJECT", source),
+                mock.patch.object(
+                    vc, "HARNESS_PATH", source_paths["tools/validation_harness.py"]
+                ),
+                mock.patch.object(
+                    vc, "CORE_PATH", source_paths["tools/validation_core.py"]
+                ),
+                mock.patch.object(
+                    vc, "CAPTURE_PATH", source_paths["tools/capture_auto_reset.py"]
+                ),
+                mock.patch.object(vc, "INIT_PATH", source_paths["tools/__init__.py"]),
+                mock.patch.object(
+                    vc, "BACKEND_MODULE", source_paths["thinkbook_validation.ko"]
+                ),
+                mock.patch.object(
+                    vc, "READ_ONLY_KO", source_paths["thinkbook_wmi_fan.ko"]
+                ),
+                mock.patch.object(vc, "_LIBEXEC_BASE", td / "libexec"),
+                mock.patch.object(vc, "_run_priv", side_effect=run_direct),
+                mock.patch.object(vc.os, "geteuid", return_value=0),
+                mock.patch.object(vc.os, "chown", side_effect=record_chown),
+            ):
+                installed = vc._install_copies("testdigest", expected_hashes)
+
+            for key, expected_hash in expected_hashes.items():
+                installed_file = installed / key
+                self.assertTrue(installed_file.is_file(), key)
+                self.assertEqual(installed_file.stat().st_mode & 0o777, 0o644)
+                self.assertEqual(vc._sha256_path(installed_file), expected_hash)
+            self.assertEqual((installed / "tools").stat().st_mode & 0o777, 0o755)
+            self.assertEqual(installed.stat().st_mode & 0o777, 0o755)
+            self.assertEqual(
+                {path for path, uid, gid in chown_calls if (uid, gid) == (0, 0)},
+                {installed, installed / "tools"}
+                | {installed / key for key in expected_hashes},
+            )
+
+            run_dir = td / "run"
+            run_dir.mkdir()
+            _m, _st, _a = _write_full_run(run_dir)
+            with mock.patch("validation_core._install_copies", return_value=installed):
+                unit = vc._generate_resume_unit(run_dir)
+            exec_start = next(
+                line.removeprefix("ExecStart=")
+                for line in unit.splitlines()
+                if line.startswith("ExecStart=")
+            )
+            command = shlex.split(exec_start)
+            self.assertEqual(
+                Path(command[2]), installed / "tools/validation_harness.py"
+            )
+
+            result = subprocess.run(
+                [*command[:3], "plan"],
+                cwd=installed,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("00-provenance", result.stdout)
+            self.assertIn("09-low-target", result.stdout)
+        finally:
             shutil.rmtree(td, ignore_errors=True)
 
 
