@@ -1,0 +1,6 @@
+7月 28 00:52:35 matrew-files-workstation kernel: authorized MBV 0x64 test: pre fans 3500/3500 RPM, CPU/GPU 69000/57000 mC
+7月 28 00:52:35 matrew-files-workstation kernel: authorized MBV 0x64 test: ack 0xac in 622 us, post fans 3500/3500 RPM, CPU/GPU 69000/57000 mC
+7月 28 01:00:03 matrew-files-workstation kernel: authorized MBV 0x64 test: pre fans 3500/3500 RPM, CPU/GPU 69000/57000 mC
+7月 28 01:00:03 matrew-files-workstation kernel: authorized MBV 0x64 test: ack 0xac in 725 us, post fans 3500/3500 RPM, CPU/GPU 69000/57000 mC
+7月 28 01:09:00 matrew-files-workstation kernel: authorized MBV 0x64 test: pre fans 3000/2900 RPM, CPU/GPU 63000/56000 mC
+7月 28 01:09:00 matrew-files-workstation kernel: authorized MBV 0x64 test: ack 0xac in 569 us, post fans 3000/2900 RPM, CPU/GPU 63000/56000 mC

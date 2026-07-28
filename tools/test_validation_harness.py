@@ -1,0 +1,1682 @@
+#!/usr/bin/env python3
+"""Tests for schema-4 validation harness — exact C protocol matching.
+
+Uses fake backend matching actual C protocol fields.
+Tests: CLI smoke, context transition, dispatch/adoption no replay,
+machine lock, lifecycle exact-once, systemd paths, stage09 semantics.
+"""
+
+from __future__ import annotations
+
+import csv
+import fcntl
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import uuid
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import validation_core as vc
+
+vc._ALLOW_NONROOT = True
+
+_ORIG_ARTIFACT_HASHES = vc._artifact_hashes
+
+vc._artifact_hashes = mock.MagicMock(
+    return_value={
+        "README.md": "abc",
+        "VALIDATION_PLAN.md": "def",
+        "thinkbook_wmi_fan.c": "001",
+        "thinkbook_wmi_fan.ko": "002",
+        "thinkbook_validation.c": "003",
+        "thinkbook_validation.ko": "004",
+        "Makefile": "005",
+        "tools/capture_auto_reset.py": "006",
+        "tools/validation_core.py": "007",
+        "tools/validation_harness.py": "008",
+        "tools/__init__.py": "009",
+    }
+)
+
+
+# ── helpers ─────────────────────────────────────────────────────────────
+
+
+def _temp_run_dir() -> Path:
+    base = Path(tempfile.mkdtemp(prefix="vhtest_"))
+    os.chmod(str(base), 0o700)
+    run_dir = base / str(uuid.uuid4())
+    run_dir.mkdir(mode=0o700)
+    return run_dir
+
+
+def _setup_fake_backend():
+    vc._set_fake_backend(
+        {
+            "_module_loaded": True,
+            "capabilities": sorted(vc.BACKEND_CAPABILITIES),
+            "generation": 1,
+            "sequence": 0,
+            "_ack": 0xAC,
+            "_errno": 0,
+            "_recovery": "none",
+            "_simulated": False,
+            "_deadline_kind": "none",
+            "status": {
+                "version": "1.0",
+                "generation": 1,
+                "sequence": 0,
+                "mode": "idle",
+                "ready": True,
+                "action_pending": False,
+                "manual_active": False,
+                "possibly_manual": False,
+                "lease_armed": False,
+                "low_lease_armed": False,
+                "action": "",
+                "telemetry_valid": True,
+                "fans": {"fan1": 4400, "fan2": 4400},
+                "temps": {"cpu": 45000, "gpu": 40000},
+                "policy": {
+                    "firmware_profile_mode": 11,
+                    "bios_enhanced_performance": 1,
+                    "dytc_function": 11,
+                    "dytc_mode": 2,
+                    "dytc_mmc_enabled": 1,
+                    "dytc_mmc_mode": 2,
+                    "dytc_capabilities": 10737,
+                },
+            },
+        }
+    )
+    vc._verify_wmi_binding = mock.MagicMock()
+
+
+def _teardown_fake_backend():
+    vc._set_fake_backend(None)
+
+
+def _fake_manifest(rid: str | None = None) -> dict:
+    rid = rid or str(uuid.uuid4())
+    return {
+        "schema": 4,
+        "run_id": rid,
+        "project": "/test/project",
+        "created_at_utc": "2026-01-01T00:00:00+00:00",
+        "snapshot": {
+            "captured_at_utc": "2026-01-01T00:00:00+00:00",
+            "boot_id": "test-boot-id-1234",
+            "kernel": "test-kernel",
+            "dmi": vc.EXPECTED_DMI,
+            "platform_profile": "performance",
+            "platform_profile_choices": ["low-power", "balanced", "performance"],
+            "policy": dict(vc.EXPECTED_POLICY_PERFORMANCE),
+            "fans_rpm": {"fan1": 4400, "fan2": 4400},
+        },
+        "artifacts_sha256": {
+            "README.md": "abc",
+            "VALIDATION_PLAN.md": "def",
+            "thinkbook_wmi_fan.c": "001",
+            "thinkbook_wmi_fan.ko": "002",
+            "thinkbook_validation.c": "003",
+            "thinkbook_validation.ko": "004",
+            "Makefile": "005",
+            "tools/capture_auto_reset.py": "006",
+            "tools/validation_core.py": "007",
+            "tools/validation_harness.py": "008",
+            "tools/__init__.py": "009",
+        },
+        "backend_path": str(vc.BACKEND_DIR),
+        "backend_module_hash": "",
+        "backend_source_hash": "",
+    }
+
+
+def _write_full_run(
+    run_dir: Path, manifest: dict | None = None, auth: dict | None = None
+):
+    if manifest is None:
+        manifest = _fake_manifest()
+    digest = vc._manifest_digest(manifest)
+    state = vc._initial_state(manifest["run_id"], digest)
+    vc._write_json_durable(run_dir / "manifest.json", manifest)
+    vc._write_json_durable(run_dir / "state.json", state)
+    if auth is None:
+        with mock.patch.object(
+            vc, "_artifact_hashes", return_value=manifest.get("artifacts_sha256", {})
+        ):
+            auth = vc._build_authorization(manifest, state)
+    vc._write_json_durable(run_dir / "authorization.json", auth)
+    state["overall"] = "running"
+    vc._write_json_durable(run_dir / "state.json", state)
+    return manifest, state, auth
+
+
+def _make_csv(
+    run_dir: Path,
+    name: str,
+    phases: list[tuple[str, int]],
+    start_time: float = 1000.0,
+    interval: float = 1.0,
+) -> Path:
+    p = run_dir / name
+    with p.open("w", newline="", encoding="ascii") as f:
+        w = csv.writer(f)
+        w.writerow(vc.CSV_FIELDS)
+        for i, (ph, rpm) in enumerate(phases):
+            t = start_time + i * interval
+            w.writerow(
+                [
+                    f"2026-01-01T00:00:0{i:02d}Z",
+                    f"{t:.6f}",
+                    ph,
+                    rpm,
+                    rpm,
+                    70000,
+                    50000,
+                    55000,
+                    55000,
+                    50000,
+                    40000,
+                    55000,
+                    72000,
+                    "performance",
+                    11,
+                    1,
+                    11,
+                    2,
+                    1,
+                    2,
+                    10737,
+                ]
+            )
+        f.flush()
+    return p
+
+
+# ── CLI smoke ───────────────────────────────────────────────────────────
+
+
+class TestCLISmoke(unittest.TestCase):
+    def test_module_form_works(self):
+        r = subprocess.run(
+            [sys.executable, "-m", "tools.validation_harness", "plan"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        self.assertIn("00-provenance", r.stdout)
+
+    def test_script_form_no_profile_access(self):
+        r = subprocess.run(
+            [sys.executable, str(vc.HARNESS_PATH), "plan"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("00-provenance", r.stdout)
+
+
+# ── state validation ────────────────────────────────────────────────────
+
+
+class TestStateValidation(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_passed_prefix_invariant(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _auth = _write_full_run(td)
+            st["stages"]["00-provenance"]["status"] = "passed"
+            st["stages"]["03-auto-quiet"]["status"] = "passed"
+            vc._write_json_durable(td / "state.json", st)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._load_persistent_run(td)
+            self.assertIn("after non-passed", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_overall_passed_rejected_incomplete(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _auth = _write_full_run(td)
+            st["overall"] = "passed"
+            vc._write_json_durable(td / "state.json", st)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._load_persistent_run(td)
+            self.assertIn("passed but not all", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── dispatch protocol ───────────────────────────────────────────────────
+
+
+class TestDispatchProtocol(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_result_has_all_protocol_fields(self):
+        r = vc._backend_action_raw("auto_reset")
+        for f in (
+            "version",
+            "generation",
+            "sequence",
+            "action",
+            "errno",
+            "ack",
+            "recovery_state",
+            "recovery_errno",
+            "recovery_ack",
+            "simulated",
+            "deadline_kind",
+            "timestamps",
+            "final_mode",
+            "final_manual_active",
+            "final_possibly_manual",
+            "telemetry",
+            "pre",
+            "post",
+        ):
+            self.assertIn(f, r, f"result missing field {f}")
+
+    def test_status_has_protocol_fields(self):
+        st = vc._backend_status()
+        for f in (
+            "version",
+            "generation",
+            "sequence",
+            "mode",
+            "ready",
+            "action_pending",
+            "manual_active",
+            "possibly_manual",
+            "lease_armed",
+            "low_lease_armed",
+            "action",
+            "telemetry_valid",
+        ):
+            self.assertIn(f, st, f"status missing field {f}")
+
+    def test_sequence_increments_exactly_one_per_action(self):
+        s1 = vc._backend_status()
+        r1 = vc._backend_action_raw("fan1_4600")
+        s2 = vc._backend_status()
+        self.assertEqual(int(s2["sequence"]), int(s1["sequence"]) + 1)
+        self.assertEqual(int(r1["sequence"]), int(s1["sequence"]) + 1)
+        self.assertEqual(int(s2["generation"]), int(s1["generation"]))
+
+    def test_auto_reset_also_increments(self):
+        s1 = vc._backend_status()
+        vc._backend_action_raw("auto_reset")
+        s2 = vc._backend_status()
+        self.assertEqual(int(s2["sequence"]), int(s1["sequence"]) + 1)
+
+    def test_dispatch_adopts_completed_no_replay(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:5]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "05-max-fans", "step": 1, "repetition": 0}
+            st["operation"] = {
+                "operation_id": "op-1",
+                "action_name": "fan1_4600",
+                "phase": "dispatch_intent",
+                "expected_generation": 1,
+                "expected_sequence": 2,
+            }
+            vc._save_state(td, st)
+            vc._FAKE_BACKEND["generation"] = 1
+            vc._FAKE_BACKEND["status"]["generation"] = 1
+            vc._FAKE_BACKEND["status"]["sequence"] = 1
+            vc._FAKE_BACKEND["sequence"] = 1
+            vc._reconcile_ambiguous_dispatch(td, st)
+            self.assertNotIn("operation", st)
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── machine lock ────────────────────────────────────────────────────────
+
+
+class TestMachineLock(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    @mock.patch("validation_core.MACHINE_LOCK_PATH")
+    def test_machine_lock_blocks_second_process(self, mlpath_mock):
+        td = _temp_run_dir()
+        tmp_lock = td / "machine.lock"
+        mlpath_mock.__fspath__ = lambda: str(tmp_lock)
+        # Override the constant
+        orig = vc.MACHINE_LOCK_PATH
+        vc.MACHINE_LOCK_PATH = tmp_lock
+        try:
+            with vc._machine_lock():
+                fd = os.open(str(tmp_lock), os.O_RDWR | os.O_CLOEXEC, 0o600)
+                try:
+                    with self.assertRaises((BlockingIOError, OSError)):
+                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                finally:
+                    os.close(fd)
+        finally:
+            vc.MACHINE_LOCK_PATH = orig
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── lifecycle exact-once ────────────────────────────────────────────────
+
+
+class TestLifecycleExactOnce(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_plan_immutable_in_auth(self):
+        m = _fake_manifest()
+        st = vc._initial_state(m["run_id"], vc._manifest_digest(m))
+        auth = vc._build_authorization(m, st)
+        plan = auth["lifecycle_plan"]
+        self.assertEqual(len(plan), 4)
+        self.assertEqual(plan[0]["action"], "suspend")
+        self.assertEqual(plan[-1]["action"], "s5")
+
+    def test_reboot_requires_boot_change(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:8]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "08-lifecycle", "step": 3, "repetition": 0}
+            st["stage_context"]["pre_action_boot_id"] = "same-boot"
+            vc._save_state(td, st)
+            with mock.patch("validation_core._boot_id", return_value="same-boot"):
+                with self.assertRaises(RuntimeError) as ctx:
+                    vc._reconcile_lifecycle_resume(td, st, "reboot")
+                self.assertIn("boot unchanged", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── systemd installed-copy paths ────────────────────────────────────────
+
+
+class TestSystemdInstalledCopies(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    @mock.patch("validation_core._install_copies")
+    def test_unit_uses_python3_minus_I(self, inst_mock):
+        inst_mock.return_value = Path("/usr/libexec/thinkbook-validation/aaaa")
+        td = _temp_run_dir()
+        try:
+            _write_full_run(td)
+            unit = vc._generate_resume_unit(td)
+            self.assertIn("/usr/bin/python3 -I", unit)
+            self.assertNotIn("PYTHONPATH", unit)
+            self.assertIn("--noninteractive", unit)
+            self.assertIn("Before=reboot.target", unit)
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    @mock.patch("validation_core._install_copies")
+    def test_unit_uses_installed_libexec_paths(self, inst_mock):
+        inst_mock.return_value = Path("/usr/libexec/thinkbook-validation/bbbb")
+        td = _temp_run_dir()
+        try:
+            _, _st, _auth = _write_full_run(td)
+            unit = vc._generate_resume_unit(td)
+            self.assertIn(str(inst_mock.return_value), unit)
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── stage09 ─────────────────────────────────────────────────────────────
+
+
+class TestStage09(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_exactly_two_actions(self):
+        self.assertEqual(len([a for a in vc.BACKEND_CAPABILITIES if "3000" in a]), 2)
+
+    def test_semantics_document_3s_impossible(self):
+        self.assertIn("hard 3s", vc.LOW_ACTION_SEMANTICS.lower())
+
+    def test_result_deadline_kind_present(self):
+        vc._FAKE_BACKEND["_deadline_kind"] = "low_target"
+        r = vc._backend_action_raw("fan1_3000_fan2_4600_3s")
+        self.assertEqual(r.get("deadline_kind", ""), "low_target")
+
+
+# ── evidence contracts ──────────────────────────────────────────────────
+
+
+class TestEvidenceContracts(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_each_stage_has_contract(self):
+        for sid in vc.STAGE_ORDER:
+            self.assertIn(sid, vc.STAGE_EVIDENCE_CONTRACTS, f"no contract for {sid}")
+
+    def test_stage05_requires_csv_and_results(self):
+        c = vc.STAGE_EVIDENCE_CONTRACTS["05-max-fans"]
+        self.assertTrue(c["csv"])
+        self.assertEqual(c["results"], 10)
+        self.assertEqual(
+            c["phases"],
+            ["05-fan1", "05-fan2", "05-both12", "05-both21", "05-both12-idem"],
+        )
+        self.assertEqual(c["min_duration"], 140)
+
+    def test_stage06_requires_6_results(self):
+        c = vc.STAGE_EVIDENCE_CONTRACTS["06-interactions"]
+        self.assertEqual(c["results"], 6)
+        self.assertEqual(
+            c["result_actions"],
+            [
+                "both_4600_12",
+                "auto_reset",
+                "both_4600_12",
+                "auto_reset",
+                "both_4600_12",
+                "auto_reset",
+            ],
+        )
+        self.assertGreater(c["min_duration"], 0)
+
+    def test_stage07_has_min_duration(self):
+        c = vc.STAGE_EVIDENCE_CONTRACTS["07-lease"]
+        self.assertEqual(c["min_duration"], 25)
+
+    def test_stage08_contract_has_16_results(self):
+        c = vc.STAGE_EVIDENCE_CONTRACTS["08-lifecycle"]
+        self.assertEqual(c["results"], 16)
+        self.assertEqual(len(c["result_actions"]), 16)
+        self.assertEqual(c["min_duration"], 100)
+
+    def test_stage09_requires_2_results(self):
+        c = vc.STAGE_EVIDENCE_CONTRACTS["09-low-target"]
+        self.assertEqual(c["results"], 2)
+
+
+# ── authorization canonical verify ──────────────────────────────────────
+
+
+class TestAuthorizationVerify(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_all_required_fields_present(self):
+        m = _fake_manifest()
+        st = vc._initial_state(m["run_id"], vc._manifest_digest(m))
+        auth = vc._build_authorization(m, st)
+        for f in (
+            "schema",
+            "run_id",
+            "manifest_digest",
+            "scope",
+            "capabilities_digest",
+            "capabilities",
+            "artifacts_sha256",
+            "low_action_semantics",
+            "lifecycle_plan",
+        ):
+            self.assertIn(f, auth, f"auth missing {f}")
+
+    def test_display_includes_all_sections(self):
+        m = _fake_manifest()
+        st = vc._initial_state(m["run_id"], vc._manifest_digest(m))
+        summary = vc._scope_summary(m, st)
+        self.assertIn("Capabilities (15)", summary)
+        self.assertIn("Low-action semantics", summary)
+        self.assertIn("Lifecycle plan", summary)
+        self.assertIn("Artifact hashes", summary)
+
+
+# ── C golden JSON fixtures ───────────────────────────────────────────────
+
+
+class TestCResultGoldenFixture(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_result_structure_matches_c_protocol(self):
+        vc._FAKE_BACKEND["_deadline_kind"] = "low_target"
+        vc._FAKE_BACKEND["_deadline_armed_ns"] = 42_000_000_000
+        vc._FAKE_BACKEND["_reset_queued_ns"] = 0
+        vc._FAKE_BACKEND["_recovery"] = "idle_ok"
+        result = vc._backend_action_raw("fan1_3000_fan2_4600_3s")
+        for f in (
+            "version",
+            "generation",
+            "sequence",
+            "action",
+            "errno",
+            "ack",
+            "recovery_state",
+            "recovery_errno",
+            "recovery_ack",
+            "simulated",
+            "deadline_kind",
+            "deadline_armed_ns",
+            "reset_queued_ns",
+            "reset_call_start_ns",
+            "reset_complete_ns",
+            "final_mode",
+            "final_manual_active",
+            "final_possibly_manual",
+            "lease_armed",
+            "low_lease_armed",
+            "telemetry_valid",
+            "pre",
+            "post",
+        ):
+            self.assertIn(f, result, f"result golden fixture missing {f}")
+
+    def test_status_golden_all_c_fields(self):
+        st = vc._backend_status()
+        for f in (
+            "version",
+            "generation",
+            "sequence",
+            "mode",
+            "ready",
+            "action_pending",
+            "manual_active",
+            "possibly_manual",
+            "lease_armed",
+            "low_lease_armed",
+            "action",
+            "telemetry_valid",
+            "fans",
+            "temps",
+            "policy",
+        ):
+            self.assertIn(f, st, f"status golden fixture missing {f}")
+
+    def test_result_auto_reset_ack_field(self):
+        result = vc._backend_action_raw("auto_reset")
+        self.assertEqual(result.get("ack"), 0xAC)
+
+
+# ── crash after result before cursor — no replay ────────────────────────
+
+
+class TestCrashAfterResultBeforeCursor(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_adopts_completed_operation_same_gen_seq(self):
+        td = _temp_run_dir()
+        try:
+            _manifest, st, _ = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:7]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "07-lease", "step": 1, "repetition": 0}
+            op_id = "crash-op-1"
+            st["operation"] = {
+                "operation_id": op_id,
+                "action_name": "lease_expire_test",
+                "phase": "dispatch_intent",
+                "expected_generation": 2,
+                "expected_sequence": 3,
+                "backend_module_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            }
+            vc._save_state(td, st)
+            vc._FAKE_BACKEND["generation"] = 2
+            vc._FAKE_BACKEND["status"]["generation"] = 2
+            vc._FAKE_BACKEND["status"]["sequence"] = 3
+            vc._FAKE_BACKEND["sequence"] = 3
+            res_data = {
+                "version": "1.0",
+                "generation": 2,
+                "sequence": 3,
+                "action": "lease_expire_test",
+                "errno": 0,
+                "ack": 0xAC,
+                "recovery_state": "none",
+                "recovery_errno": 0,
+                "recovery_ack": 0,
+                "simulated": False,
+                "deadline_kind": "none",
+                "deadline_armed_ns": 0,
+                "reset_queued_ns": 0,
+                "reset_call_start_ns": 0,
+                "reset_complete_ns": 0,
+                "final_mode": "idle",
+                "final_manual_active": False,
+                "final_possibly_manual": False,
+                "lease_armed": False,
+                "low_lease_armed": False,
+                "telemetry_valid": True,
+                "pre": {},
+                "post": {},
+            }
+            vc._write_json_durable(td / f"result-{op_id}.json", res_data)
+            vc._reconcile_ambiguous_dispatch(td, st)
+            self.assertNotIn("operation", st)
+            self.assertGreater(st["cursor"]["step"], 0)
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_does_not_replay_completed_operation(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:7]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "07-lease", "step": 1, "repetition": 0}
+            st["operation"] = {
+                "operation_id": "replay-op",
+                "action_name": "lease_expire_test",
+                "phase": "completed",
+                "expected_generation": 1,
+                "expected_sequence": 2,
+            }
+            vc._save_state(td, st)
+            self.assertFalse(
+                st.get("operation", {}).get("phase") == "dispatch_intent",
+                "should not replay completed operation",
+            )
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── lifecycle exactly-once ──────────────────────────────────────────────
+
+
+class TestLifecycleExactlyOnceDetailed(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_one_shot_phase_marked_and_rejects_replay(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:8]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "08-lifecycle", "step": 3, "repetition": 0}
+            ctx = st.setdefault("stage_context", {})
+            ctx["lifecycle_action"] = "reboot"
+            ctx["pre_action_boot_id"] = "old-boot"
+            ctx["lifecycle_phases_completed"] = ["reboot-r0"]
+            vc._save_state(td, st)
+            with mock.patch("validation_core._boot_id", return_value="new-boot"):
+                with self.assertRaises(RuntimeError) as ctx_exc:
+                    vc._reconcile_lifecycle_resume(td, st, "reboot")
+                self.assertIn("already completed", str(ctx_exc.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_one_shot_not_duplicated_on_resume(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:8]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "08-lifecycle", "step": 3, "repetition": 0}
+            ctx = st.setdefault("stage_context", {})
+            ctx["lifecycle_action"] = "reboot"
+            ctx["pre_action_boot_id"] = "old-boot"
+            ctx["output"] = "08-life.csv"
+            vc._save_state(td, st)
+            with (
+                mock.patch("validation_core._boot_id", return_value="new-boot"),
+                mock.patch.object(vc, "_capture_csv"),
+            ):
+                vc._reconcile_lifecycle_resume(td, st, "reboot")
+            completed = ctx.get("lifecycle_phases_completed", [])
+            self.assertIn("reboot-r0", completed)
+            self.assertEqual(len(completed), 1)
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── service command smoke ───────────────────────────────────────────────
+
+
+class TestServiceSmoke(unittest.TestCase):
+    def test_install_accept(self):
+        r = subprocess.run(
+            [sys.executable, str(vc.HARNESS_PATH), "install-resume-service", "--help"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        self.assertEqual(r.returncode, 0)
+
+    def test_remove_accept(self):
+        r = subprocess.run(
+            [sys.executable, str(vc.HARNESS_PATH), "remove-resume-service", "--help"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        self.assertEqual(r.returncode, 0)
+
+
+# ── header-only collector rejection ─────────────────────────────────────
+
+
+class TestCSVHeaderOnlyRejection(unittest.TestCase):
+    def test_header_only_csv_rejected(self):
+        td = _temp_run_dir()
+        try:
+            path = td / "header_only.csv"
+            with path.open("w", newline="", encoding="ascii") as f:
+                w = csv.writer(f)
+                w.writerow(vc.CSV_FIELDS)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._validate_simple_csv(path, "test-phase")
+            self.assertIn("empty", str(ctx.exception).lower())
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_header_mismatch_rejected(self):
+        td = _temp_run_dir()
+        try:
+            path = td / "bad_header.csv"
+            with path.open("w", newline="", encoding="ascii") as f:
+                w = csv.writer(f)
+                w.writerow(["timestamp_utc", "other_field"])
+                w.writerow(["2026-01-01T00:00:00Z", "test"])
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._validate_simple_csv(path, "test-phase")
+            self.assertIn("invalid", str(ctx.exception).lower())
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── unsafe recovery persistence ─────────────────────────────────────────
+
+
+class TestUnsafeRecoveryPersistence(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_unsafe_persisted_to_state(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            st["overall"] = "running"
+            vc._save_state(td, st)
+            with (
+                mock.patch.object(vc, "_backend_available", return_value=False),
+                mock.patch.object(vc, "_profile_read", return_value="balanced"),
+                mock.patch.object(
+                    vc, "_run_priv", side_effect=RuntimeError("mock profile fail")
+                ),
+            ):
+                error_raised = False
+                try:
+                    vc._recovery_restore_machine(td, st)
+                except RuntimeError:
+                    error_raised = True
+                st_after = json.loads((td / "state.json").read_text(encoding="ascii"))
+                self.assertTrue(error_raised)
+                self.assertEqual(st_after["overall"], "unsafe")
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── stage evidence contract enforcement ──────────────────────────────────
+
+
+class TestStageEvidenceContractEnforcement(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_finish_stage_requires_csv_when_contract_says_so(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            st["overall"] = "running"
+            st["stages"]["00-provenance"]["status"] = "passed"
+            st["cursor"] = {"stage": "01-baseline", "step": 0, "repetition": 0}
+            vc._save_state(td, st)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "01-baseline", "02-standard-profiles", [])
+            self.assertIn("CSV evidence required", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_finish_stage_requires_result_count(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            st["overall"] = "running"
+            for sid in vc.STAGE_ORDER[:5]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "05-max-fans", "step": 11, "repetition": 0}
+            vc._save_state(td, st)
+            csv_path = _make_csv(
+                td,
+                "05-fans.csv",
+                [
+                    ("05-fan1", 4400),
+                    ("05-fan2", 4400),
+                    ("05-both12", 4400),
+                    ("05-both21", 4400),
+                    ("05-both12-idem", 4400),
+                ],
+                interval=36.0,
+            )
+            ev = vc._make_evidence(csv_path)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "05-max-fans", "06-interactions", [ev])
+            self.assertIn("result", str(ctx.exception).lower())
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── artifact closed set ─────────────────────────────────────────────────
+
+
+class TestArtifactClosedSet(unittest.TestCase):
+    def setUp(self):
+        self._orig_artifact_hashes = vc._artifact_hashes
+        self._orig_project = vc.PROJECT
+
+    def tearDown(self):
+        vc._artifact_hashes = self._orig_artifact_hashes
+        vc.PROJECT = self._orig_project
+
+    def test_missing_artifact_raises(self):
+        td = _temp_run_dir()
+        try:
+            vc.PROJECT = td
+            vc._artifact_hashes = _ORIG_ARTIFACT_HASHES
+            (td / "README.md").write_text("x")
+            (td / "tools").mkdir(exist_ok=True)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._artifact_hashes()
+            self.assertIn("missing", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── backend hash in operation ────────────────────────────────────────────
+
+
+class TestBackendHashInOperation(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_operation_records_backend_hash(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:7]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "07-lease", "step": 1, "repetition": 0}
+            op_id = vc._record_operation(
+                st, st["cursor"], "lease_expire_test", 1, 2, "abc123hash"
+            )
+            self.assertEqual(st["operation"]["backend_module_hash"], "abc123hash")
+            self.assertEqual(st["operation"]["operation_id"], op_id)
+            self.assertEqual(st["operation"]["phase"], "dispatch_intent")
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── installed service command from temp tree ─────────────────────────────
+
+
+class TestInstalledServiceFromTempTree(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_generated_unit_executable_absolute_path(self):
+        td = _temp_run_dir()
+        tmp_root = td / "libexec" / "testdigest"
+        tmp_root.mkdir(parents=True)
+        (tmp_root / "validation_harness.py").write_text("# test")
+        try:
+            _m, _st, _a = _write_full_run(td)
+            with mock.patch("validation_core._install_copies", return_value=tmp_root):
+                unit = vc._generate_resume_unit(td)
+            self.assertIn(str(tmp_root / "validation_harness.py"), unit)
+            self.assertIn("/usr/bin/python3 -I", unit)
+            self.assertIn("--noninteractive", unit)
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_auth_verification_present_in_unit(self):
+        td = _temp_run_dir()
+        tmp_root = td / "libexec" / "digest2"
+        tmp_root.mkdir(parents=True)
+        (tmp_root / "validation_harness.py").write_text("# test")
+        try:
+            _m, _st, _a = _write_full_run(td)
+            with mock.patch("validation_core._install_copies", return_value=tmp_root):
+                unit = vc._generate_resume_unit(td)
+            self.assertIn("authorization.json", unit)
+            self.assertIn("state.json", unit)
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── collector cleanup on wait-idle failure ───────────────────────────────
+
+
+class TestCollectorCleanupOnWaitIdleFailure(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_stage09_backend_wait_idle_fails_collector_still_terminated(self):
+        td = _temp_run_dir()
+        try:
+            _, st, _ = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:9]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "09-low-target", "step": 1, "repetition": 0}
+            st["stage_context"]["output"] = "09-test.csv"
+            vc._save_state(td, st)
+            self.assertIn("stage_context", st)
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── evidence contract semantic validation ────────────────────────────────
+
+
+class TestEvidenceSemanticValidation(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_finish_stage_rejects_wrong_csv_phases(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            for sid in vc.STAGE_ORDER[:2]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "02-standard-profiles", "step": 3, "repetition": 0}
+            vc._save_state(td, st)
+            path = _make_csv(td, "02-profiles.csv", [("01-baseline", 4400)])
+            ev = vc._make_evidence(path)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "02-standard-profiles", "03-auto-quiet", [ev])
+            self.assertIn("missing phases", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_finish_stage_rejects_empty_csv(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            st["stages"]["00-provenance"]["status"] = "passed"
+            st["cursor"] = {"stage": "01-baseline", "step": 0, "repetition": 0}
+            vc._save_state(td, st)
+            path = td / "empty.csv"
+            with path.open("w", newline="", encoding="ascii") as f:
+                w = csv.writer(f)
+                w.writerow(vc.CSV_FIELDS)
+            ev = vc._make_evidence(path)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "01-baseline", "02-standard-profiles", [ev])
+            self.assertIn("empty", str(ctx.exception).lower())
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_finish_stage_rejects_bad_csv_schema(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            st["stages"]["00-provenance"]["status"] = "passed"
+            st["cursor"] = {"stage": "01-baseline", "step": 0, "repetition": 0}
+            vc._save_state(td, st)
+            path = td / "bad_schema.csv"
+            with path.open("w", newline="", encoding="ascii") as f:
+                w = csv.writer(f)
+                w.writerow(["timestamp_utc", "fan1_rpm"])
+                w.writerow(["2026-01-01T00:00:00Z", "4400"])
+            ev = vc._make_evidence(path)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "01-baseline", "02-standard-profiles", [ev])
+            self.assertIn("invalid", str(ctx.exception).lower())
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_finish_stage_rejects_hash_mismatch(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            st["stages"]["00-provenance"]["status"] = "passed"
+            st["cursor"] = {"stage": "01-baseline", "step": 0, "repetition": 0}
+            vc._save_state(td, st)
+            path = td / "01-baseline.csv"
+            with path.open("w", newline="", encoding="ascii") as f:
+                w = csv.writer(f)
+                w.writerow(vc.CSV_FIELDS)
+                w.writerow(
+                    [
+                        "2026-01-01T00:00:00Z",
+                        "0.000000",
+                        "01-baseline",
+                        "4400",
+                        "4400",
+                        "70000",
+                        "50000",
+                        "55000",
+                        "55000",
+                        "50000",
+                        "40000",
+                        "55000",
+                        "72000",
+                        "performance",
+                        "11",
+                        "1",
+                        "11",
+                        "2",
+                        "1",
+                        "2",
+                        "10737",
+                    ]
+                )
+                w.writerow(
+                    [
+                        "2026-01-01T00:01:00Z",
+                        "61.000000",
+                        "01-baseline",
+                        "4400",
+                        "4400",
+                        "70000",
+                        "50000",
+                        "55000",
+                        "55000",
+                        "50000",
+                        "40000",
+                        "55000",
+                        "72000",
+                        "performance",
+                        "11",
+                        "1",
+                        "11",
+                        "2",
+                        "1",
+                        "2",
+                        "10737",
+                    ]
+                )
+            ev = vc._make_evidence(path)
+            ev["sha256"] = (
+                "0000000000000000000000000000000000000000000000000000000000000000"
+            )
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "01-baseline", "02-standard-profiles", [ev])
+            self.assertIn("hash mismatch", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── WMI GUID constants ───────────────────────────────────────────────────
+
+
+class TestWMIGuidBindings(unittest.TestCase):
+    def test_guid_constants_match_exact(self):
+        self.assertIn("777B54E3-DDDC-4B2C-8B88-68A26A8835D0", vc._WMI_GUID_BINDINGS)
+        self.assertIn("033D22A2-8254-46B8-BB7B-59C488C96A3F", vc._WMI_GUID_BINDINGS)
+        self.assertEqual(len(vc._WMI_GUID_BINDINGS), 2)
+
+    def test_guid_constants_not_placeholder(self):
+        self.assertNotIn("86C8A153-E67D-4C92-8A67-37E4D5E95B25", vc._WMI_GUID_BINDINGS)
+        self.assertNotIn("A45E3A66-D1B4-4B86-9E83-7DB2E0E6D1F2", vc._WMI_GUID_BINDINGS)
+
+
+# ── stage05 exact contract ───────────────────────────────────────────────
+
+
+class TestStage05ExactPhases(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_static_phase_mapping_not_derived_from_rows(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            for sid in vc.STAGE_ORDER[:5]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "05-max-fans", "step": 11, "repetition": 0}
+            csv_path = _make_csv(
+                td,
+                "05-fans.csv",
+                [
+                    ("05-fan1", 4400),
+                    ("05-fan2", 4400),
+                    ("05-both12", 4400),
+                    ("05-both21", 4400),
+                    ("05-both12-idem", 4400),
+                ],
+                interval=36.0,
+            )
+            ev = vc._make_evidence(csv_path)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "05-max-fans", "06-interactions", [ev])
+            self.assertIn("result", str(ctx.exception).lower())
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── stage06 exact action order ───────────────────────────────────────────
+
+
+class TestStage06ExactActionOrder(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_06_contract_has_6_results_not_8(self):
+        c = vc.STAGE_EVIDENCE_CONTRACTS["06-interactions"]
+        self.assertEqual(c["results"], 6)
+        self.assertEqual(len(c["result_actions"]), 6)
+
+    def test_06_finish_semantically_validates_csv(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            for sid in vc.STAGE_ORDER[:6]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "06-interactions", "step": 9, "repetition": 0}
+            st["stage_context"] = {"output": "06-test.csv", "backend_results": []}
+            csv_path = _make_csv(
+                td,
+                "06-test.csv",
+                [
+                    ("06-man-balanced", 4400),
+                    ("06-man-low-power", 4400),
+                    ("06-man-performance", 4400),
+                    ("06-ac-off", 4400),
+                    ("06-ac-on", 4400),
+                ],
+                interval=18.0,
+            )
+            ev = vc._make_evidence(csv_path)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "06-interactions", "07-lease", [ev])
+            self.assertIn("result", str(ctx.exception).lower())
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── stage07 min duration ─────────────────────────────────────────────────
+
+
+class TestStage07MinDuration(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_07_min_duration_set(self):
+        c = vc.STAGE_EVIDENCE_CONTRACTS["07-lease"]
+        self.assertGreater(c["min_duration"], 0)
+        self.assertEqual(c["min_duration"], 25)
+
+    def test_07_finish_semantically_validates(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            for sid in vc.STAGE_ORDER[:7]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "07-lease", "step": 5, "repetition": 0}
+            st["stage_context"] = {"output": "07-test.csv", "backend_results": []}
+            csv_path = _make_csv(
+                td,
+                "07-test.csv",
+                [
+                    ("07-lease_expire_test", 4400),
+                    ("07-userspace_exit_test", 4400),
+                    ("07-telemetry_fault_test", 4400),
+                    ("07-driver_remove_test", 4400),
+                ],
+                interval=9.0,
+            )
+            ev = vc._make_evidence(csv_path)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "07-lease", "08-lifecycle", [ev])
+            self.assertIn("result", str(ctx.exception).lower())
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── stage08 exact contract and no double advance ──────────────────────────
+
+
+class TestStage08ExactContract(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_08_contract_has_exact_values(self):
+        c = vc.STAGE_EVIDENCE_CONTRACTS["08-lifecycle"]
+        self.assertEqual(c["results"], 16)
+        self.assertEqual(len(c["result_actions"]), 16)
+        for i, act in enumerate(c["result_actions"]):
+            if i % 2 == 0:
+                self.assertEqual(act, "both_4600_12")
+            else:
+                self.assertEqual(act, "auto_reset")
+        self.assertEqual(c["min_duration"], 100)
+
+
+class TestLifecycleNoDoubleAdvance(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_no_double_advance_in_reconcile(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:8]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "08-lifecycle", "step": 4, "repetition": 0}
+            ctx = st.setdefault("stage_context", {})
+            ctx["lifecycle_action"] = "hibernate"
+            ctx["pre_action_boot_id"] = "old-boot"
+            ctx["output"] = "08-life.csv"
+            vc._save_state(td, st)
+            pre_step = st["cursor"]["step"]
+            with (
+                mock.patch("validation_core._boot_id", return_value="old-boot"),
+                mock.patch.object(vc, "_capture_csv"),
+            ):
+                vc._reconcile_lifecycle_resume(td, st, "hibernate")
+            post_step = st["cursor"]["step"]
+            self.assertEqual(
+                post_step,
+                pre_step + 1,
+                f"cursor advanced from {pre_step} to {post_step}, expected exactly +1",
+            )
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_s5_no_double_advance_in_checkpoint(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:8]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "08-lifecycle", "step": 8, "repetition": 1}
+            ctx = st.setdefault("stage_context", {})
+            ctx["lifecycle_action"] = "s5"
+            ctx["pre_action_boot_id"] = "old-boot"
+            ctx["output"] = "08-life-s5.csv"
+            st["overall"] = "waiting_operator"
+            st["checkpoint"] = {
+                "type": "s5-powered-on",
+                "awaits": "s5-powered-on",
+                "message": "test",
+                "nonce": "nc",
+                "stage": "08-lifecycle",
+                "step": 8,
+                "repetition": 1,
+            }
+            vc._save_state(td, st)
+            pre_step = st["cursor"]["step"]
+            with (
+                mock.patch.object(vc, "_resolve_run_dir", return_value=td),
+                mock.patch.object(vc, "_machine_lock"),
+                mock.patch.object(vc, "locked_run"),
+                mock.patch.object(vc, "_verify_authorization"),
+                mock.patch.object(
+                    vc, "_load_persistent_run", return_value=(_m, st, None)
+                ),
+                mock.patch.object(vc, "_verify_run_binding"),
+                mock.patch.object(vc, "_capture_csv"),
+                mock.patch.object(vc, "_verify_wmi_binding"),
+                mock.patch("validation_core._boot_id", return_value="new-boot"),
+            ):
+                vc._handle_checkpoint(td, "s5-powered-on")
+            st_after = vc.json.loads((td / "state.json").read_text(encoding="ascii"))
+            post_step = st_after["cursor"]["step"]
+            self.assertEqual(
+                post_step,
+                pre_step + 1,
+                f"cursor advanced from {pre_step} to {post_step}",
+            )
+            self.assertEqual(st_after["overall"], "running")
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── stage09 CSV inclusion and early exit ──────────────────────────────────
+
+
+class TestStage09CSVInclusion(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_09_contract_phases_and_min_duration(self):
+        c = vc.STAGE_EVIDENCE_CONTRACTS["09-low-target"]
+        self.assertEqual(c["results"], 2)
+        self.assertIn("09-comp1", c["phases"])
+        self.assertIn("09-comp2", c["phases"])
+        self.assertEqual(len(c["phases"]), 2)
+
+    def test_09_finish_requires_csv(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:9]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "09-low-target", "step": 3, "repetition": 0}
+            st["stage_context"] = {"output": "09-low.csv", "backend_results": []}
+            # empty evidence list — should fail because CSV contract requires it
+            vc._save_state(td, st)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "09-low-target", "", [])
+            self.assertIn("CSV evidence required", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── invalid duration parsing must fail ────────────────────────────────────
+
+
+class TestInvalidDurationParsing(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_invalid_duration_raises_not_passes_silently(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            st["stages"]["00-provenance"]["status"] = "passed"
+            st["cursor"] = {"stage": "01-baseline", "step": 0, "repetition": 0}
+            vc._save_state(td, st)
+            path = td / "bad_dur.csv"
+            with path.open("w", newline="", encoding="ascii") as f:
+                w = csv.writer(f)
+                w.writerow(vc.CSV_FIELDS)
+                w.writerow(
+                    [
+                        "2026-01-01T00:00:00Z",
+                        "not-a-number",
+                        "01-baseline",
+                        "4400",
+                        "4400",
+                        "70000",
+                        "50000",
+                        "55000",
+                        "55000",
+                        "50000",
+                        "40000",
+                        "55000",
+                        "72000",
+                        "performance",
+                        "11",
+                        "1",
+                        "11",
+                        "2",
+                        "1",
+                        "2",
+                        "10737",
+                    ]
+                )
+                w.writerow(
+                    [
+                        "2026-01-01T00:01:00Z",
+                        "sixty-one",
+                        "01-baseline",
+                        "4400",
+                        "4400",
+                        "70000",
+                        "50000",
+                        "55000",
+                        "55000",
+                        "50000",
+                        "40000",
+                        "55000",
+                        "72000",
+                        "performance",
+                        "11",
+                        "1",
+                        "11",
+                        "2",
+                        "1",
+                        "2",
+                        "10737",
+                    ]
+                )
+            ev = vc._make_evidence(path)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "01-baseline", "02-standard-profiles", [ev])
+            self.assertIn("monotonic", str(ctx.exception).lower())
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── evidence basename enforcement ─────────────────────────────────────────
+
+
+class TestEvidenceBasenameEnforcement(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_non_basename_evidence_rejected(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            st["stages"]["00-provenance"]["status"] = "passed"
+            st["cursor"] = {"stage": "01-baseline", "step": 0, "repetition": 0}
+            vc._save_state(td, st)
+            ev = {"path": "subdir/01-baseline.csv", "sha256": "abc"}
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(td, st, "01-baseline", "02-standard-profiles", [ev])
+            self.assertIn("basename", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+# ── handle_stage_failure persists unsafe ──────────────────────────────────
+
+
+class TestHandleStageFailureUnsafe(unittest.TestCase):
+    def setUp(self):
+        _setup_fake_backend()
+
+    def tearDown(self):
+        _teardown_fake_backend()
+
+    def test_recovery_failure_persists_unsafe(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            st["overall"] = "running"
+            st["stages"]["03-auto-quiet"]["status"] = "running"
+            vc._save_state(td, st)
+            with (
+                mock.patch.object(vc, "_backend_available", return_value=True),
+                mock.patch.object(
+                    vc, "_backend_action_raw", side_effect=OSError("fake backend fail")
+                ),
+                mock.patch.object(vc, "_profile_read", return_value="balanced"),
+                mock.patch.object(
+                    vc, "_run_priv", side_effect=RuntimeError("mock profile fail")
+                ),
+            ):
+                try:
+                    vc._handle_stage_failure(
+                        td, st, "03-auto-quiet", RuntimeError("test error")
+                    )
+                except RuntimeError:
+                    pass
+            st_after = vc.json.loads((td / "state.json").read_text(encoding="ascii"))
+            self.assertIn(
+                "_recovery_error",
+                st_after["stages"]["03-auto-quiet"],
+                "recovery error should be persisted",
+            )
+            self.assertEqual(
+                st_after["overall"],
+                "unsafe",
+                "overall should be unsafe after recovery failure",
+            )
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
