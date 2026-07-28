@@ -163,13 +163,22 @@ def _make_csv(
     phases: list[tuple[str, int]],
     start_time: float = 1000.0,
     interval: float = 1.0,
+    timestamps: list[float] | None = None,
+    phase_expectations: dict[str, tuple[str, dict[str, int], int]] | None = None,
 ) -> Path:
+    if timestamps is not None and len(timestamps) != len(phases):
+        raise ValueError("timestamps and phases must have equal length")
     p = run_dir / name
     with p.open("w", newline="", encoding="ascii") as f:
         w = csv.writer(f)
         w.writerow(vc.CSV_FIELDS)
         for i, (ph, rpm) in enumerate(phases):
-            t = start_time + i * interval
+            t = timestamps[i] if timestamps is not None else start_time + i * interval
+            profile, policy, _min_fan = (
+                phase_expectations[ph]
+                if phase_expectations is not None
+                else ("performance", vc.EXPECTED_POLICY_PERFORMANCE, 2000)
+            )
             w.writerow(
                 [
                     f"2026-01-01T00:00:0{i:02d}Z",
@@ -185,14 +194,8 @@ def _make_csv(
                     40000,
                     55000,
                     72000,
-                    "performance",
-                    11,
-                    1,
-                    11,
-                    2,
-                    1,
-                    2,
-                    10737,
+                    profile,
+                    *(policy[name] for name in vc.POLICY_NAMES),
                 ]
             )
         f.flush()
@@ -1090,6 +1093,218 @@ class TestEvidenceSemanticValidation(unittest.TestCase):
 
     def tearDown(self):
         _teardown_fake_backend()
+
+    def test_phase_timestamp_may_reset_between_contiguous_segments(self):
+        td = _temp_run_dir()
+        try:
+            path = _make_csv(
+                td,
+                "segmented.csv",
+                [
+                    ("phase-a", 4400),
+                    ("phase-a", 4400),
+                    ("phase-b", 4400),
+                    ("phase-b", 4400),
+                ],
+                timestamps=[100.0, 101.0, 5.0, 6.0],
+            )
+            ev = vc._validate_phase_csv(
+                path,
+                {
+                    "phase-a": ("performance", vc.EXPECTED_POLICY_PERFORMANCE, 2000),
+                    "phase-b": ("performance", vc.EXPECTED_POLICY_PERFORMANCE, 2000),
+                },
+            )
+            self.assertEqual(ev["phase_counts"], {"phase-a": 2, "phase-b": 2})
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_phase_must_not_reappear_after_another_segment(self):
+        td = _temp_run_dir()
+        try:
+            path = _make_csv(
+                td,
+                "discontiguous.csv",
+                [("phase-a", 4400), ("phase-b", 4400), ("phase-a", 4400)],
+                timestamps=[100.0, 5.0, 101.0],
+            )
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._validate_phase_csv(
+                    path,
+                    {
+                        "phase-a": (
+                            "performance",
+                            vc.EXPECTED_POLICY_PERFORMANCE,
+                            2000,
+                        ),
+                        "phase-b": (
+                            "performance",
+                            vc.EXPECTED_POLICY_PERFORMANCE,
+                            2000,
+                        ),
+                    },
+                )
+            self.assertIn("not contiguous", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_timestamp_must_increase_within_one_phase(self):
+        td = _temp_run_dir()
+        try:
+            path = _make_csv(
+                td,
+                "same-phase-regression.csv",
+                [("phase-a", 4400), ("phase-a", 4400)],
+                timestamps=[100.0, 5.0],
+            )
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._validate_phase_csv(
+                    path,
+                    {
+                        "phase-a": (
+                            "performance",
+                            vc.EXPECTED_POLICY_PERFORMANCE,
+                            2000,
+                        )
+                    },
+                )
+            self.assertIn("strictly increasing", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_stage_duration_sums_phase_segments_across_clock_reset(self):
+        td = _temp_run_dir()
+        try:
+            _manifest, state, _auth = _write_full_run(td)
+            state["stages"]["00-provenance"]["status"] = "passed"
+            state["stages"]["01-baseline"]["status"] = "passed"
+            state["cursor"] = {
+                "stage": "02-standard-profiles",
+                "step": 3,
+                "repetition": 0,
+            }
+            expectations = {
+                "02-low-power": (
+                    "low-power",
+                    vc.PROFILE_POLICIES["low-power"],
+                    2000,
+                ),
+                "02-balanced": (
+                    "balanced",
+                    vc.PROFILE_POLICIES["balanced"],
+                    2000,
+                ),
+                "02-performance": (
+                    "performance",
+                    vc.PROFILE_POLICIES["performance"],
+                    2000,
+                ),
+            }
+            phase_rows = [
+                (phase, 4400) for phase in expectations for _sample in range(6)
+            ]
+            timestamps = [
+                timestamp
+                for start in (100.0, 5.0, 20.0)
+                for timestamp in (
+                    start,
+                    start + 2,
+                    start + 4,
+                    start + 6,
+                    start + 8,
+                    start + 10,
+                )
+            ]
+            path = _make_csv(
+                td,
+                "02-segmented.csv",
+                phase_rows,
+                timestamps=timestamps,
+                phase_expectations=expectations,
+            )
+            ev = vc._validate_phase_csv(path, expectations)
+            vc._finish_stage(td, state, "02-standard-profiles", "03-auto-quiet", [ev])
+            self.assertEqual(
+                state["stages"]["02-standard-profiles"]["status"], "passed"
+            )
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_stage_duration_rejects_cross_phase_jump_without_enough_samples(self):
+        td = _temp_run_dir()
+        try:
+            _manifest, state, _auth = _write_full_run(td)
+            state["stages"]["00-provenance"]["status"] = "passed"
+            state["stages"]["01-baseline"]["status"] = "passed"
+            state["cursor"] = {
+                "stage": "02-standard-profiles",
+                "step": 3,
+                "repetition": 0,
+            }
+            expectations = {
+                "02-low-power": (
+                    "low-power",
+                    vc.PROFILE_POLICIES["low-power"],
+                    2000,
+                ),
+                "02-balanced": (
+                    "balanced",
+                    vc.PROFILE_POLICIES["balanced"],
+                    2000,
+                ),
+                "02-performance": (
+                    "performance",
+                    vc.PROFILE_POLICIES["performance"],
+                    2000,
+                ),
+            }
+            path = _make_csv(
+                td,
+                "02-short-segments.csv",
+                [
+                    ("02-low-power", 4400),
+                    ("02-low-power", 4400),
+                    ("02-balanced", 4400),
+                    ("02-balanced", 4400),
+                    ("02-performance", 4400),
+                    ("02-performance", 4400),
+                ],
+                timestamps=[0.0, 2.0, 100.0, 102.0, 200.0, 202.0],
+                phase_expectations=expectations,
+            )
+            ev = vc._validate_phase_csv(path, expectations)
+            with self.assertRaises(RuntimeError) as ctx:
+                vc._finish_stage(
+                    td, state, "02-standard-profiles", "03-auto-quiet", [ev]
+                )
+            self.assertIn("summed phase duration", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_timestamp_override_length_must_match_rows(self):
+        td = _temp_run_dir()
+        try:
+            with self.assertRaises(ValueError):
+                _make_csv(
+                    td,
+                    "bad-timestamps.csv",
+                    [("phase-a", 4400), ("phase-a", 4400)],
+                    timestamps=[1.0],
+                )
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
 
     def test_finish_stage_rejects_wrong_csv_phases(self):
         td = _temp_run_dir()
