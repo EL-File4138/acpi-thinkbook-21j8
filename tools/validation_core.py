@@ -18,6 +18,7 @@ import csv
 import datetime as dt
 import fcntl
 import hashlib
+import io
 import json
 import math
 import os
@@ -333,6 +334,7 @@ STAGE_EVIDENCE_CONTRACTS: dict[str, dict[str, Any]] = {
         "csv": True,
         "results": 2,
         "phases": ["09-comp1", "09-comp2"],
+        "min_duration": 5,
         "result_actions": [
             "fan1_3000_fan2_4600_3s",
             "fan2_3000_fan1_4600_3s",
@@ -1423,20 +1425,31 @@ def _make_evidence(path: Path, **meta: object) -> dict[str, object]:
 # ── CSV validation ─────────────────────────────────────────────────────
 
 
-def _validate_phase_csv(
-    path: Path,
-    required_phases: dict[str, tuple[str, dict[str, int], int]],
-) -> dict[str, object]:
+def _read_csv_snapshot(path: Path) -> tuple[bytes, list[dict[str, str]]]:
     fd = _evidence_descriptor(path)
     try:
         os.fsync(fd)
+        with os.fdopen(fd, "rb", closefd=False) as src:
+            data = src.read()
     finally:
         os.close(fd)
-    with path.open(newline="", encoding="ascii") as src:
-        reader = csv.DictReader(src)
-        if tuple(reader.fieldnames or ()) != CSV_FIELDS:
-            raise RuntimeError("CSV schema invalid")
-        rows = list(reader)
+    try:
+        text = data.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise RuntimeError("CSV is not ASCII") from exc
+    reader = csv.DictReader(io.StringIO(text, newline=""))
+    if tuple(reader.fieldnames or ()) != CSV_FIELDS:
+        raise RuntimeError("CSV schema invalid")
+    return data, list(reader)
+
+
+def _validate_phase_csv(
+    path: Path,
+    required_phases: dict[str, tuple[str, dict[str, int], int]],
+    *,
+    snapshot: tuple[bytes, list[dict[str, str]]] | None = None,
+) -> dict[str, object]:
+    data, rows = snapshot if snapshot is not None else _read_csv_snapshot(path)
     if not rows:
         raise RuntimeError("CSV empty")
     hot_since: float | None = None
@@ -1488,9 +1501,13 @@ def _validate_phase_csv(
     for ph in required_phases:
         if counts[ph] == 0:
             raise RuntimeError(f"phase {ph!r} zero samples")
-    return _make_evidence(
-        path, samples=len(rows), max_gap_s=max_gap, phase_counts=counts
-    )
+    return {
+        "path": path.name,
+        "sha256": _sha256_bytes(data),
+        "samples": len(rows),
+        "max_gap_s": max_gap,
+        "phase_counts": counts,
+    }
 
 
 def _validate_simple_csv(
@@ -1503,6 +1520,39 @@ def _validate_simple_csv(
     return _validate_phase_csv(
         path, {phase: (profile, policy or EXPECTED_POLICY_PERFORMANCE, min_fan)}
     )
+
+
+def _validate_stage09_csv(path: Path) -> dict[str, object]:
+    phases = {
+        "09-comp1": ("performance", EXPECTED_POLICY_PERFORMANCE, 2000),
+        "09-comp2": ("performance", EXPECTED_POLICY_PERFORMANCE, 2000),
+    }
+    snapshot = _read_csv_snapshot(path)
+    evidence = _validate_phase_csv(path, phases, snapshot=snapshot)
+    phase_times: dict[str, list[float]] = {phase: [] for phase in phases}
+    companion_peaks = {"09-comp1": 0, "09-comp2": 0}
+
+    _data, rows = snapshot
+    for row in rows:
+        phase = row["phase"]
+        phase_times[phase].append(float(row["monotonic_seconds"]))
+        companion = int(row["fan2_rpm"] if phase == "09-comp1" else row["fan1_rpm"])
+        companion_peaks[phase] = max(companion_peaks[phase], companion)
+
+    phase_durations: dict[str, float] = {}
+    for phase, timestamps in phase_times.items():
+        duration = timestamps[-1] - timestamps[0]
+        phase_durations[phase] = duration
+        if duration < 2.5:
+            raise RuntimeError(f"stage09 phase {phase} duration {duration:.2f}s < 2.5s")
+        if companion_peaks[phase] < 4200:
+            raise RuntimeError(
+                f"stage09 phase {phase} companion peak {companion_peaks[phase]} RPM < 4200"
+            )
+
+    evidence["phase_duration_s"] = phase_durations
+    evidence["companion_peak_rpm"] = companion_peaks
+    return evidence
 
 
 # ── load persistent run ────────────────────────────────────────────────
@@ -1777,6 +1827,7 @@ def _finish_stage(
                 f"stage {stage_id}: evidence hash mismatch: {path_str!r}"
             )
 
+    rows: list[dict[str, str]] = []
     if contract.get("csv"):
         if not csv_ev_list:
             raise RuntimeError(f"stage {stage_id}: CSV evidence required but missing")
@@ -1784,24 +1835,30 @@ def _finish_stage(
         if not csv_path.is_file() or csv_path.is_symlink():
             raise RuntimeError(f"stage {stage_id}: CSV evidence not a regular file")
         expected_phases = contract.get("phases", [])
-        with csv_path.open(newline="", encoding="ascii") as src:
-            reader = csv.DictReader(src)
-            if tuple(reader.fieldnames or ()) != CSV_FIELDS:
-                raise RuntimeError(f"stage {stage_id}: CSV schema invalid")
-            rows = list(reader)
-        if not rows:
-            raise RuntimeError(f"stage {stage_id}: CSV empty")
-        if expected_phases:
-            present_phases = {row["phase"] for row in rows}
-            missing_phases = set(expected_phases) - present_phases
-            if missing_phases:
+        if stage_id == "09-low-target":
+            canonical_csv = _validate_stage09_csv(csv_path)
+            if csv_ev_list[0].get("sha256") != canonical_csv["sha256"]:
                 raise RuntimeError(
-                    f"stage {stage_id}: missing phases in CSV: {missing_phases}"
+                    "stage 09-low-target CSV changed between validation and finish"
                 )
-        if not expected_phases and stage_id == "05-max-fans":
-            raise RuntimeError(
-                "stage 05-max-fans phases must be explicitly validated by caller"
-            )
+            csv_index = evidence.index(csv_ev_list[0])
+            evidence[csv_index] = canonical_csv
+            csv_ev_list[0] = canonical_csv
+        else:
+            _data, rows = _read_csv_snapshot(csv_path)
+            if not rows:
+                raise RuntimeError(f"stage {stage_id}: CSV empty")
+            if expected_phases:
+                present_phases = {row["phase"] for row in rows}
+                missing_phases = set(expected_phases) - present_phases
+                if missing_phases:
+                    raise RuntimeError(
+                        f"stage {stage_id}: missing phases in CSV: {missing_phases}"
+                    )
+            if not expected_phases and stage_id == "05-max-fans":
+                raise RuntimeError(
+                    "stage 05-max-fans phases must be explicitly validated by caller"
+                )
     expected_actions = contract.get("result_actions", [])
     expected_results = contract.get("results", 0)
     if expected_actions:
@@ -2520,11 +2577,7 @@ def _stage09_low_target(run_dir: Path, state: dict[str, object], dry: bool) -> N
             csv_ev: dict[str, object] = {}
             output = run_dir / ctx["output"]
             if output.exists():
-                expected_static: dict[str, tuple[str, dict[str, int], int]] = {
-                    "09-comp1": ("performance", EXPECTED_POLICY_PERFORMANCE, 2000),
-                    "09-comp2": ("performance", EXPECTED_POLICY_PERFORMANCE, 2000),
-                }
-                csv_ev = _validate_phase_csv(output, expected_static)
+                csv_ev = _validate_stage09_csv(output)
             all_evs: list[object] = [csv_ev] if csv_ev else []
             for rn in ctx.get("backend_results", []):
                 p = run_dir / rn

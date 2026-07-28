@@ -204,6 +204,39 @@ def _make_csv(
     return p
 
 
+def _make_stage09_csv(
+    run_dir: Path,
+    name: str,
+    *,
+    comp1_duration: float = 3.0,
+    comp2_duration: float = 3.0,
+    comp1_fan2_peak: int = 4300,
+    comp2_fan1_peak: int = 4300,
+) -> Path:
+    phases = [("09-comp1", 3000)] * 4 + [("09-comp2", 3000)] * 4
+    comp1_timestamps = [comp1_duration * index / 3 for index in range(4)]
+    comp2_timestamps = [comp2_duration * index / 3 for index in range(4)]
+    path = _make_csv(
+        run_dir,
+        name,
+        phases,
+        timestamps=comp1_timestamps + comp2_timestamps,
+    )
+    with path.open(newline="", encoding="ascii") as src:
+        rows = list(csv.reader(src))
+    fan1_index = vc.CSV_FIELDS.index("fan1_rpm")
+    fan2_index = vc.CSV_FIELDS.index("fan2_rpm")
+    phase_index = vc.CSV_FIELDS.index("phase")
+    for row in rows[1:]:
+        if row[phase_index] == "09-comp1":
+            row[fan2_index] = str(comp1_fan2_peak)
+        else:
+            row[fan1_index] = str(comp2_fan1_peak)
+    with path.open("w", newline="", encoding="ascii") as dst:
+        csv.writer(dst).writerows(rows)
+    return path
+
+
 # ── CLI smoke ───────────────────────────────────────────────────────────
 
 
@@ -1838,6 +1871,49 @@ class TestStage09CSVInclusion(unittest.TestCase):
         self.assertIn("09-comp1", c["phases"])
         self.assertIn("09-comp2", c["phases"])
         self.assertEqual(len(c["phases"]), 2)
+        self.assertEqual(c["min_duration"], 5)
+
+    def test_09_csv_requires_companion_max_band_and_phase_duration(self):
+        with tempfile.TemporaryDirectory() as raw:
+            path = _make_stage09_csv(
+                Path(raw),
+                "stage09.csv",
+                comp1_duration=2.5,
+                comp2_duration=2.5,
+                comp1_fan2_peak=4200,
+                comp2_fan1_peak=4200,
+            )
+            evidence = vc._validate_stage09_csv(path)
+            self.assertEqual(
+                evidence["companion_peak_rpm"],
+                {"09-comp1": 4200, "09-comp2": 4200},
+            )
+            self.assertEqual(
+                evidence["phase_duration_s"],
+                {"09-comp1": 2.5, "09-comp2": 2.5},
+            )
+
+    def test_09_csv_rejects_each_under_speed_companion(self):
+        cases = [
+            {"comp1_fan2_peak": 4199},
+            {"comp2_fan1_peak": 4199},
+        ]
+        for kwargs in cases:
+            with self.subTest(kwargs=kwargs), tempfile.TemporaryDirectory() as raw:
+                path = _make_stage09_csv(Path(raw), "stage09.csv", **kwargs)
+                with self.assertRaisesRegex(RuntimeError, "companion peak"):
+                    vc._validate_stage09_csv(path)
+
+    def test_09_csv_rejects_each_short_phase_even_when_total_exceeds_minimum(self):
+        cases = [
+            {"comp1_duration": 2.499, "comp2_duration": 4.0},
+            {"comp1_duration": 4.0, "comp2_duration": 2.499},
+        ]
+        for kwargs in cases:
+            with self.subTest(kwargs=kwargs), tempfile.TemporaryDirectory() as raw:
+                path = _make_stage09_csv(Path(raw), "stage09.csv", **kwargs)
+                with self.assertRaisesRegex(RuntimeError, "duration"):
+                    vc._validate_stage09_csv(path)
 
     def test_09_finish_requires_csv(self):
         td = _temp_run_dir()
@@ -1852,6 +1928,116 @@ class TestStage09CSVInclusion(unittest.TestCase):
             with self.assertRaises(RuntimeError) as ctx:
                 vc._finish_stage(td, st, "09-low-target", "", [])
             self.assertIn("CSV evidence required", str(ctx.exception))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_09_finish_persists_canonical_csv_metadata(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:9]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "09-low-target", "step": 3, "repetition": 0}
+
+            csv_path = _make_stage09_csv(
+                td,
+                "09-low.csv",
+                comp1_duration=2.5,
+                comp2_duration=2.5,
+                comp1_fan2_peak=4200,
+                comp2_fan1_peak=4200,
+            )
+            csv_ev = vc._make_evidence(csv_path, companion_peak_rpm={"wrong": 1})
+            vc._FAKE_BACKEND["_recovery"] = "low_deadline"
+            vc._FAKE_BACKEND["_deadline_kind"] = "low_target"
+            result_evidence = []
+            for action in (
+                "fan1_3000_fan2_4600_3s",
+                "fan2_3000_fan1_4600_3s",
+            ):
+                result = vc._backend_action_raw(action)
+                result_path = td / f"result-{uuid.uuid4()}.json"
+                vc._write_json_durable(result_path, result)
+                result_evidence.append(vc._make_evidence(result_path))
+
+            vc._finish_stage(
+                td,
+                st,
+                "09-low-target",
+                "",
+                [csv_ev, *result_evidence],
+            )
+            saved = json.loads((td / "state.json").read_text(encoding="ascii"))
+            stored_csv = saved["stages"]["09-low-target"]["evidence"][0]
+            self.assertEqual(
+                stored_csv["companion_peak_rpm"],
+                {"09-comp1": 4200, "09-comp2": 4200},
+            )
+            self.assertEqual(
+                stored_csv["phase_duration_s"],
+                {"09-comp1": 2.5, "09-comp2": 2.5},
+            )
+            self.assertEqual(stored_csv["sha256"], vc._sha256_path(csv_path))
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_09_finish_revalidates_matching_hash_semantics(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:9]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "09-low-target", "step": 3, "repetition": 0}
+
+            csv_path = _make_stage09_csv(td, "09-low.csv", comp1_fan2_peak=4199)
+            csv_ev = vc._make_evidence(csv_path)
+            vc._FAKE_BACKEND["_recovery"] = "low_deadline"
+            vc._FAKE_BACKEND["_deadline_kind"] = "low_target"
+            result_evidence = []
+            for action in (
+                "fan1_3000_fan2_4600_3s",
+                "fan2_3000_fan1_4600_3s",
+            ):
+                result = vc._backend_action_raw(action)
+                result_path = td / f"result-{uuid.uuid4()}.json"
+                vc._write_json_durable(result_path, result)
+                result_evidence.append(vc._make_evidence(result_path))
+
+            with self.assertRaisesRegex(RuntimeError, "companion peak"):
+                vc._finish_stage(
+                    td,
+                    st,
+                    "09-low-target",
+                    "",
+                    [csv_ev, *result_evidence],
+                )
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_09_runner_completion_uses_specialized_csv_validation(self):
+        td = _temp_run_dir()
+        try:
+            _m, st, _a = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:9]:
+                st["stages"][sid]["status"] = "passed"
+            st["cursor"] = {"stage": "09-low-target", "step": 3, "repetition": 0}
+            st["stage_context"] = {
+                "output": "09-low.csv",
+                "backend_results": [],
+            }
+            _make_stage09_csv(td, "09-low.csv", comp2_fan1_peak=4199)
+            with (
+                mock.patch.object(vc, "_ensure_backend_unloaded") as unload,
+                self.assertRaisesRegex(RuntimeError, "companion peak"),
+            ):
+                vc._stage09_low_target(td, st, dry=False)
+            unload.assert_not_called()
         finally:
             import shutil
 
