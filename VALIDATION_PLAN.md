@@ -100,10 +100,13 @@ uv run -m tools.validation_harness install-resume-service RUN_DIR
 uv run -m tools.validation_harness remove-resume-service RUN_DIR
 ```
 
-Generates a per-run root-owned `/etc/systemd/system/thinkbook-validation-resume.service`
-that invokes the exact harness path with `resume RUN_DIR --noninteractive`. The
-unit is enabled across reboot/S5. The service never starts a fresh run and exits
-if an operator checkpoint is pending. The unit is removed at terminal completion.
+Generates a per-run root-owned
+`/etc/systemd/system/thinkbook-validation-<run-id>.service`. The service invokes
+the hash-verified harness copied as a real `tools/` package beneath
+`/usr/libexec/thinkbook-validation/<manifest-digest-prefix>/`, using isolated Python
+with `resume RUN_DIR --noninteractive`. The unit is enabled across reboot/S5.
+It never starts a fresh run and exits if an operator checkpoint is pending. The
+unit is removed at terminal completion.
 
 ## Usage
 

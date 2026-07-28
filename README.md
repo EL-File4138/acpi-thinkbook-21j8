@@ -6,8 +6,8 @@ Machine-specific Linux reverse engineering and validation for Lenovo product
 ## Active workspace
 
 - `thinkbook_wmi_fan.c`: maintained read-only hwmon prototype.
-- `thinkbook_validation.c`: temporary fixed-action validation backend. Do not
-  load it until the current safety review is complete.
+- `thinkbook_validation.c`: temporary fixed-action validation backend, used only
+  through the provenance-bound validation harness.
 - `tools/validation_core.py`: durable stages 00-09 state machine.
 - `tools/validation_harness.py`: command-line entry point.
 - `tools/capture_auto_reset.py`: telemetry collector.
@@ -41,9 +41,23 @@ uv run -m unittest tools.test_validation_harness
 
 ## Execution status
 
-Full hardware execution is disabled while backend and harness review remains
-open. WMI/ACPICA calls are not cancellable, so a kernel timer can schedule a
-reset attempt by a deadline but cannot guarantee reset completion by it.
+The backend and harness readiness blockers are closed for a fresh schema-4 run:
+
+- both exact modules are signed by the enrolled akmods MOK for kernel
+  `7.1.4-204.fc44.x86_64`;
+- the validation backend passed inert hwmon/status/load/unload testing without
+  writing its `action` node;
+- the testbench passes 82 tests and the installed resume package runs under
+  isolated Python;
+- the read-only module is restored and remains the normal loaded driver.
+
+No state-changing stage starts without a fresh manifest-bound
+`authorize-full` confirmation. The run still pauses for AC disconnect,
+AC reconnect, and S5 power-on checkpoints.
+
+WMI/ACPICA calls are not cancellable, so a kernel timer can schedule a reset
+attempt by a deadline but cannot guarantee reset completion by it. This is a
+fundamental residual risk, especially for the optional low-target stage.
 
 Never use the private `777...` setters or EC command `0x46`. They caused a
 latched coordinated fan state that survived S5. The constrained backend uses
