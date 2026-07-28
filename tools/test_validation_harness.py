@@ -26,6 +26,8 @@ import validation_core as vc
 vc._ALLOW_NONROOT = True
 
 _ORIG_ARTIFACT_HASHES = vc._artifact_hashes
+_REAL_VERIFY_WMI_BINDING = vc._verify_wmi_binding
+_REAL_VERIFY_WMI_PRELOAD_BINDINGS = vc._verify_wmi_preload_bindings
 
 vc._artifact_hashes = mock.MagicMock(
     return_value={
@@ -1455,6 +1457,129 @@ class TestWMIGuidBindings(unittest.TestCase):
     def test_guid_constants_not_placeholder(self):
         self.assertNotIn("86C8A153-E67D-4C92-8A67-37E4D5E95B25", vc._WMI_GUID_BINDINGS)
         self.assertNotIn("A45E3A66-D1B4-4B86-9E83-7DB2E0E6D1F2", vc._WMI_GUID_BINDINGS)
+
+    def test_binding_inventory_ignores_unrelated_wmi_devices(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            devices = root / "devices"
+            drivers = root / "drivers"
+            modules = root / "modules"
+            devices.mkdir()
+            drivers.mkdir()
+            modules.mkdir()
+
+            validation_driver = drivers / "thinkbook-validation"
+            validation_module = modules / vc.VALIDATION_MODULE_NAME
+            validation_driver.mkdir()
+            validation_module.mkdir()
+            (validation_driver / "module").symlink_to(validation_module)
+
+            for index, guid in enumerate(sorted(vc._WMI_GUID_BINDINGS)):
+                device = devices / f"{guid}-{index}"
+                device.mkdir()
+                (device / "driver").symlink_to(validation_driver)
+
+            unrelated_names = [
+                "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE-9",
+                f"{next(iter(vc._WMI_GUID_BINDINGS))}EXTRA-9",
+            ]
+            unrelated_driver = drivers / "unrelated-wmi-driver"
+            unrelated_module = modules / "unrelated_wmi_module"
+            unrelated_driver.mkdir()
+            unrelated_module.mkdir()
+            (unrelated_driver / "module").symlink_to(unrelated_module)
+            for unrelated_name in unrelated_names:
+                unrelated = devices / unrelated_name
+                unrelated.mkdir()
+                (unrelated / "driver").symlink_to(unrelated_driver)
+
+            self.assertEqual(
+                vc._wmi_guid_modules(devices, modules),
+                {guid: [vc.VALIDATION_MODULE_NAME] for guid in vc._WMI_GUID_BINDINGS},
+            )
+
+    def test_verify_requires_both_exact_guid_bindings(self):
+        good = {guid: [vc.VALIDATION_MODULE_NAME] for guid in vc._WMI_GUID_BINDINGS}
+        with mock.patch.object(vc, "_wmi_guid_modules", return_value=good):
+            _REAL_VERIFY_WMI_BINDING()
+
+        missing = dict(good)
+        missing[next(iter(vc._WMI_GUID_BINDINGS))] = []
+        with (
+            mock.patch.object(vc, "_wmi_guid_modules", return_value=missing),
+            self.assertRaisesRegex(RuntimeError, "absent"),
+        ):
+            _REAL_VERIFY_WMI_BINDING()
+
+    def test_verify_rejects_unexpected_owner_on_audited_guid(self):
+        bindings = {guid: [vc.VALIDATION_MODULE_NAME] for guid in vc._WMI_GUID_BINDINGS}
+        bindings[next(iter(vc._WMI_GUID_BINDINGS))] = ["other_module"]
+        with (
+            mock.patch.object(vc, "_wmi_guid_modules", return_value=bindings),
+            self.assertRaisesRegex(RuntimeError, "other_module"),
+        ):
+            _REAL_VERIFY_WMI_BINDING()
+
+    def test_verify_rejects_unbound_duplicate_instance(self):
+        bindings = {guid: [vc.VALIDATION_MODULE_NAME] for guid in vc._WMI_GUID_BINDINGS}
+        bindings[next(iter(vc._WMI_GUID_BINDINGS))].append(None)
+        with (
+            mock.patch.object(vc, "_wmi_guid_modules", return_value=bindings),
+            self.assertRaisesRegex(RuntimeError, "unbound"),
+        ):
+            _REAL_VERIFY_WMI_BINDING()
+
+    def test_preload_accepts_only_unbound_or_read_only_instances(self):
+        bindings = {
+            guid: [None, vc.READ_ONLY_MODULE_NAME] for guid in vc._WMI_GUID_BINDINGS
+        }
+        with mock.patch.object(vc, "_wmi_guid_modules", return_value=bindings):
+            _REAL_VERIFY_WMI_PRELOAD_BINDINGS()
+
+        bindings[next(iter(vc._WMI_GUID_BINDINGS))].append("other_module")
+        with (
+            mock.patch.object(vc, "_wmi_guid_modules", return_value=bindings),
+            self.assertRaisesRegex(RuntimeError, "other_module"),
+        ):
+            _REAL_VERIFY_WMI_PRELOAD_BINDINGS()
+
+    def test_binding_inventory_rejects_malformed_module_links(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            devices = root / "devices"
+            drivers = root / "drivers"
+            modules = root / "modules"
+            devices.mkdir()
+            drivers.mkdir()
+            modules.mkdir()
+
+            guid = next(iter(vc._WMI_GUID_BINDINGS))
+            driver = drivers / "driver"
+            driver.mkdir()
+            device = devices / f"{guid}-0"
+            device.mkdir()
+            (device / "driver").symlink_to(driver)
+            self.assertEqual(
+                vc._wmi_guid_modules(devices, modules)[guid],
+                ["<invalid-module-link>"],
+            )
+
+            (driver / "module").symlink_to(modules / "missing")
+            self.assertEqual(
+                vc._wmi_guid_modules(devices, modules)[guid],
+                ["<invalid-module-link>"],
+            )
+
+            (driver / "module").unlink()
+            wrong_parent = root / "wrong-parent"
+            wrong_parent.mkdir()
+            wrong_module = wrong_parent / vc.VALIDATION_MODULE_NAME
+            wrong_module.mkdir()
+            (driver / "module").symlink_to(wrong_module)
+            self.assertEqual(
+                vc._wmi_guid_modules(devices, modules)[guid],
+                ["<invalid-module-link>"],
+            )
 
 
 # ── stage05 exact contract ───────────────────────────────────────────────

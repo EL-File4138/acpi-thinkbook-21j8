@@ -967,48 +967,72 @@ _WMI_GUID_BINDINGS: frozenset[str] = frozenset(
 )
 
 
+def _wmi_guid_modules(
+    devices_root: Path = Path("/sys/bus/wmi/devices"),
+    module_root: Path = Path("/sys/module"),
+) -> dict[str, list[str | None]]:
+    bindings: dict[str, list[str | None]] = {guid: [] for guid in _WMI_GUID_BINDINGS}
+    if not devices_root.exists():
+        return bindings
+
+    for guid_dir in devices_root.iterdir():
+        if not guid_dir.is_dir():
+            continue
+        device_name = guid_dir.name.upper()
+        guid = next(
+            (
+                candidate
+                for candidate in _WMI_GUID_BINDINGS
+                if device_name.startswith(f"{candidate}-")
+                and device_name[len(candidate) + 1 :].isdigit()
+            ),
+            None,
+        )
+        if guid is None:
+            continue
+        driver_link = guid_dir / "driver"
+        if not driver_link.is_symlink():
+            bindings[guid].append(None)
+            continue
+        module_link = guid_dir / "driver" / "module"
+        if not module_link.is_symlink():
+            bindings[guid].append("<invalid-module-link>")
+            continue
+        try:
+            resolved_module = module_link.resolve(strict=True)
+            resolved_root = module_root.resolve(strict=True)
+        except OSError:
+            bindings[guid].append("<invalid-module-link>")
+            continue
+        if not resolved_module.is_dir() or resolved_module.parent != resolved_root:
+            bindings[guid].append("<invalid-module-link>")
+            continue
+        bindings[guid].append(resolved_module.name)
+    return bindings
+
+
 def _verify_wmi_binding() -> None:
-    wmi_root = Path("/sys/bus/wmi/drivers")
-    if not wmi_root.exists():
-        return
-    allowed_drivers = {VALIDATION_MODULE_NAME, READ_ONLY_MODULE_NAME}
-    for drv in wmi_root.iterdir():
-        if drv.is_symlink():
-            continue
-        name = drv.name
-        if name in allowed_drivers:
-            continue
-        raise RuntimeError(f"unknown WMI driver loaded: {name}")
-    module_link = Path("/sys/bus/wmi/drivers") / VALIDATION_MODULE_NAME
-    if not module_link.is_dir():
-        raise RuntimeError("validation module not registered as WMI driver")
-    devices_root = Path("/sys/bus/wmi/devices")
-    if devices_root.exists():
-        found_count = 0
-        for guid_dir in devices_root.iterdir():
-            if not guid_dir.is_dir():
-                continue
-            dn = guid_dir.name.upper()
-            matched = any(dn.startswith(g) for g in _WMI_GUID_BINDINGS)
-            if not matched:
-                continue
-            drv_link = guid_dir / "driver"
-            if not drv_link.is_symlink():
-                continue
-            resolved = os.readlink(str(drv_link))
-            mod_path = guid_dir / "driver" / "module"
-            if mod_path.is_symlink():
-                mod_resolved = os.readlink(str(mod_path))
-                if not mod_resolved.endswith(f"/{VALIDATION_MODULE_NAME}"):
-                    raise RuntimeError(
-                        f"WMI device {dn} module {mod_resolved!r} != {VALIDATION_MODULE_NAME}"
-                    )
-            if not resolved.endswith(f"/{VALIDATION_MODULE_NAME}"):
-                continue
-            found_count += 1
-        if found_count < 2:
+    bindings = _wmi_guid_modules()
+    for guid, owners in bindings.items():
+        if not owners:
+            raise RuntimeError(f"WMI GUID {guid} is absent")
+        if any(owner != VALIDATION_MODULE_NAME for owner in owners):
+            shown = ", ".join("unbound" if owner is None else owner for owner in owners)
             raise RuntimeError(
-                f"validation module bound to {found_count}/2 required WMI GUID devices"
+                f"WMI GUID {guid} bound to {shown}, expected {VALIDATION_MODULE_NAME}"
+            )
+
+
+def _verify_wmi_preload_bindings() -> None:
+    for guid, owners in _wmi_guid_modules().items():
+        if not owners:
+            raise RuntimeError(f"WMI GUID {guid} is absent")
+        unexpected = [
+            owner for owner in owners if owner not in (None, READ_ONLY_MODULE_NAME)
+        ]
+        if unexpected:
+            raise RuntimeError(
+                f"WMI GUID {guid} has unexpected owner(s): {', '.join(unexpected)}"
             )
 
 
@@ -1027,9 +1051,8 @@ def _module_signed(ko_path: Path) -> bool:
 def _ensure_backend_loaded(manifest_backend_hash: str | None = None) -> None:
     """Load validation backend.
 
-    Verifies: no unknown WMI drivers loaded (by binding, not substring),
-    both signed module artifacts exist, exclusive ownership, hash/build identity,
-    capabilities exact match, status safe.
+    Verifies both audited GUID bindings, signed module artifacts, exclusive
+    ownership, hash/build identity, exact capabilities, and safe status.
     """
     if _backend_available():
         _verify_wmi_binding()
@@ -1047,18 +1070,9 @@ def _ensure_backend_loaded(manifest_backend_hash: str | None = None) -> None:
             raise RuntimeError("already-loaded backend not in safe idle state")
         return
 
-    # check existing WMI bindings
-    wmi_root = Path("/sys/bus/wmi/drivers")
-    allowed_drivers = {VALIDATION_MODULE_NAME, READ_ONLY_MODULE_NAME}
-    if wmi_root.exists():
-        for drv in wmi_root.iterdir():
-            if drv.is_symlink():
-                continue
-            name = drv.name
-            if name == READ_ONLY_MODULE_NAME:
-                pass  # will be unloaded
-            elif name not in allowed_drivers:
-                raise RuntimeError(f"unknown WMI driver loaded: {name}")
+    # Unrelated WMI drivers are expected on this platform. Only the two audited
+    # GUIDs participate in ownership checks.
+    _verify_wmi_preload_bindings()
 
     # verify artifacts exist and signed
     if not BACKEND_MODULE.exists() or not BACKEND_SOURCE.exists():
