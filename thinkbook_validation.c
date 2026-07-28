@@ -360,7 +360,7 @@ static int wmi_call(struct wmi_device *w, u32 mid, const __le32 *in, u32 *out)
 	u32 v;
 	int r;
 
-	r = wmidev_invoke_method(w, 0, mid, in ? &ib : NULL, &ob, sizeof(v));
+	r = wmidev_invoke_method(w, 0, mid, &ib, &ob, sizeof(v));
 	if (r)
 		return r;
 	v = le32_to_cpup(ob.data);
@@ -714,12 +714,20 @@ static int restore_quiet(struct validation *d)
 	r = read_policy(d, pol);
 	if (r)
 		return r;
-	if (!pol_quiet(pol))
-		return 0;
+	if (!pol_quiet(pol)) {
+		if (!pol_bal(pol))
+			return -EUCLEAN;
+		goto restored;
+	}
 
 	r = call_dytc(d, QUIET_DISABLE, &fw);
 	if (r)
 		return r;
+	r = read_policy(d, pol);
+	if (r || !pol_bal(pol))
+		return r ? r : -EUCLEAN;
+
+restored:
 	spin_lock_irqsave(&d->state_lock, f);
 	d->quiet_active = false;
 	d->quiet_maybe_dirty = false;
@@ -910,7 +918,6 @@ static void recovery_work_fn(struct work_struct *w)
 	strscpy(res.action, d->action_name, sizeof(res.action));
 	strscpy(res.recovery_state, rec_names[d->recovery_reason],
 		sizeof(res.recovery_state));
-	res.ack = d->action_ack;
 	res.simulated = d->action_simulated;
 	res.deadline_armed_ns = d->deadline_armed_ns;
 	res.lease_armed = d->lease_armed;
@@ -940,9 +947,17 @@ static void recovery_work_fn(struct work_struct *w)
 	}
 	spin_unlock_irqrestore(&d->state_lock, f);
 
-	d->reset_call_start_ns = ktime_get_ns();
-
 	mutex_lock(&d->fw_lock);
+	spin_lock_irqsave(&d->state_lock, f);
+	if (!d->recovery_pending || d->exiting ||
+	    d->recovery_epoch != rec_epoch) {
+		spin_unlock_irqrestore(&d->state_lock, f);
+		mutex_unlock(&d->fw_lock);
+		return;
+	}
+	res.ack = d->action_ack;
+	d->reset_call_start_ns = ktime_get_ns();
+	spin_unlock_irqrestore(&d->state_lock, f);
 	reset_ret = reset_fw_locked(d);
 	if (reset_ret) {
 		mutex_unlock(&d->fw_lock);
@@ -974,24 +989,35 @@ static void recovery_work_fn(struct work_struct *w)
 	disarm_lease_locked(d);
 	d->man_f1_tgt = 0;
 	d->man_f2_tgt = 0;
-	d->mode = M_IDLE;
 	d->recovery_reason = RR_NONE;
-	d->recovery_pending = false;
-	d->action_pending = false;
 	d->manual_active = false;
 	d->possibly_manual = false;
 	res.final_manual_active = false;
 	res.final_possibly_manual = false;
+	res.lease_armed = false;
+	res.low_lease_armed = false;
 	d->settle_j = 0;
 	spin_unlock_irqrestore(&d->state_lock, f);
-
-	module_pin_release(d);
 
 	spin_lock_irqsave(&d->result_lock, f);
 	d->last_result = res;
 	d->has_result = true;
 	spin_unlock_irqrestore(&d->result_lock, f);
+
 	complete(&d->recovery_done);
+
+	spin_lock_irqsave(&d->state_lock, f);
+	if (d->recovery_epoch != rec_epoch) {
+		spin_unlock_irqrestore(&d->state_lock, f);
+		return;
+	}
+	d->mode = M_IDLE;
+	d->recovery_pending = false;
+	d->action_pending = false;
+	spin_unlock_irqrestore(&d->state_lock, f);
+
+	/* Final callback operation: no module code follows a possible put. */
+	module_pin_release(d);
 	return;
 
 latch:
@@ -1249,6 +1275,9 @@ static int act_quiet_off(struct validation *d)
 	r = call_dytc(d, QUIET_DISABLE, &fw);
 	if (r)
 		return r;
+	r = read_policy(d, pol);
+	if (r || !pol_bal(pol))
+		return r ? r : -EUCLEAN;
 	spin_lock_irqsave(&d->state_lock, f);
 	d->quiet_active = false;
 	d->quiet_maybe_dirty = false;
@@ -1355,6 +1384,7 @@ static int act_sim(struct validation *d, enum reason rr)
 	d->manual_active = true;
 	d->possibly_manual = true;
 	d->mode = M_MANUAL;
+	d->action_ack = ACK_DEC;
 	spin_unlock_irqrestore(&d->state_lock, f);
 	sched_rec(d, rr);
 	return 0;
@@ -1485,6 +1515,7 @@ do_low:
 		d->man_f1_tgt = 3000;
 	else
 		d->man_f2_tgt = 3000;
+	d->action_ack = ACK_DEC;
 	spin_unlock_irqrestore(&d->state_lock, f);
 
 	return 0;
@@ -1688,49 +1719,60 @@ static int execute_action(struct validation *d, const char *action)
 			r = act_sube_on(d);
 	} else if (is_reset) {
 		d->action_recovery_reason = RR_ACTION_RESET;
+		d->reset_call_start_ns = ktime_get_ns();
 		r = act_auto_reset(d);
+		if (!r)
+			d->reset_complete_ns = ktime_get_ns();
 	} else if (!strcmp(action, "fan1_4600")) {
 		d->action_recovery_reason = RR_ACTION_RESET;
 		arm_high_lease(d);
 		arm_monitor(d);
 		r = act_fan_set(d, F1_4600, 4600, FAN1, 0, 0, 0);
-		if (!r)
+		if (!r) {
+			spin_lock_irqsave(&d->state_lock, f);
 			d->action_ack = ACK_DEC;
+			spin_unlock_irqrestore(&d->state_lock, f);
+		}
 	} else if (!strcmp(action, "fan2_4600")) {
 		d->action_recovery_reason = RR_ACTION_RESET;
 		arm_high_lease(d);
 		arm_monitor(d);
 		r = act_fan_set(d, 0, 0, 0, F2_4600, 4600, FAN2);
-		if (!r)
+		if (!r) {
+			spin_lock_irqsave(&d->state_lock, f);
 			d->action_ack = ACK_DEC;
+			spin_unlock_irqrestore(&d->state_lock, f);
+		}
 	} else if (!strcmp(action, "both_4600_12")) {
 		d->action_recovery_reason = RR_ACTION_RESET;
 		arm_high_lease(d);
 		arm_monitor(d);
 		r = act_fan_set(d, F1_4600, 4600, FAN1,
 				F2_4600, 4600, FAN2);
-		if (!r)
+		if (!r) {
+			spin_lock_irqsave(&d->state_lock, f);
 			d->action_ack = ACK_DEC;
+			spin_unlock_irqrestore(&d->state_lock, f);
+		}
 	} else if (!strcmp(action, "both_4600_21")) {
 		d->action_recovery_reason = RR_ACTION_RESET;
 		arm_high_lease(d);
 		arm_monitor(d);
 		r = act_fan_set(d, F2_4600, 4600, FAN2,
 				F1_4600, 4600, FAN1);
-		if (!r)
+		if (!r) {
+			spin_lock_irqsave(&d->state_lock, f);
 			d->action_ack = ACK_DEC;
+			spin_unlock_irqrestore(&d->state_lock, f);
+		}
 	} else if (is_sim) {
 		d->action_recovery_reason = sim_rr;
 		arm_high_lease(d);
 		arm_monitor(d);
 		r = act_sim(d, sim_rr);
-		if (!r)
-			d->action_ack = ACK_DEC;
 	} else if (is_low) {
 		d->action_recovery_reason = RR_LOW_DEADLINE;
 		r = act_low(d, !strcmp(action, "fan1_3000_fan2_4600_3s"));
-		if (!r)
-			d->action_ack = ACK_DEC;
 	} else {
 		mutex_unlock(&d->fw_lock);
 		unwind_action(d);
@@ -1785,8 +1827,6 @@ static int execute_action(struct validation *d, const char *action)
 
 	/* auto_reset: handle success AND failure. */
 	if (is_reset) {
-		d->reset_call_start_ns = ktime_get_ns();
-
 		if (act_err) {
 			mutex_unlock(&d->fw_lock);
 
@@ -1829,8 +1869,6 @@ static int execute_action(struct validation *d, const char *action)
 			mutex_unlock(&d->action_lock);
 			return act_err;
 		}
-
-		d->reset_complete_ns = ktime_get_ns();
 
 		build_res(d, &res);
 		res.generation = gen;
@@ -2019,7 +2057,7 @@ static int cleanup(struct validation *d)
 	cancel_work_sync(&d->recovery_work);
 
 	mutex_lock(&d->fw_lock);
-	if (nr && d->mbv_wdev)
+	if (nr)
 		reset_err = reset_fw_locked(d);
 
 	if (nq || nq_maybe)
@@ -2250,9 +2288,14 @@ static void fan_remove(struct wmi_device *w)
 
 static void fan_shutdown(struct wmi_device *w)
 {
+	unsigned long f;
 	int cerr;
 
 	mutex_lock(&g.action_lock);
+	spin_lock_irqsave(&g.state_lock, f);
+	g.ready = false;
+	g.exiting = true;
+	spin_unlock_irqrestore(&g.state_lock, f);
 	cerr = cleanup(&g);
 	flush_workqueue(g.recovery_wq);
 	if (cerr) {
@@ -2315,9 +2358,14 @@ static void mbv_remove(struct wmi_device *w)
 
 static void mbv_shutdown(struct wmi_device *w)
 {
+	unsigned long f;
 	int cerr;
 
 	mutex_lock(&g.action_lock);
+	spin_lock_irqsave(&g.state_lock, f);
+	g.ready = false;
+	g.exiting = true;
+	spin_unlock_irqrestore(&g.state_lock, f);
 	cerr = cleanup(&g);
 	flush_workqueue(g.recovery_wq);
 	if (cerr) {
@@ -2603,9 +2651,14 @@ static int pm_cb(struct notifier_block *n, unsigned long m, void *u)
 
 static int reboot_cb(struct notifier_block *n, unsigned long c, void *cmd)
 {
+	unsigned long f;
 	int cerr;
 
 	mutex_lock(&g.action_lock);
+	spin_lock_irqsave(&g.state_lock, f);
+	g.ready = false;
+	g.exiting = true;
+	spin_unlock_irqrestore(&g.state_lock, f);
 	cerr = cleanup(&g);
 	flush_workqueue(g.recovery_wq);
 	if (cerr) {
@@ -2743,16 +2796,12 @@ static void __exit thinkbook_validation_exit(void)
 	g.ready = false;
 	spin_unlock_irqrestore(&g.state_lock, f);
 
-	mutex_lock(&g.action_lock);
-
 	unregister_reboot_notifier(&g.reboot_nb);
 	unregister_pm_notifier(&g.pm_nb);
 
+	mutex_lock(&g.action_lock);
 	cerr = cleanup(&g);
 	flush_workqueue(g.recovery_wq);
-
-	wmi_driver_unregister(&fan_drv);
-	wmi_driver_unregister(&mbv_drv);
 
 	if (cerr) {
 		spin_lock_irqsave(&g.state_lock, f);
@@ -2762,6 +2811,9 @@ static void __exit thinkbook_validation_exit(void)
 	}
 
 	mutex_unlock(&g.action_lock);
+
+	wmi_driver_unregister(&fan_drv);
+	wmi_driver_unregister(&mbv_drv);
 
 	debugfs_remove_recursive(g.debugfs_dir);
 	detach_hwmon(&g);
