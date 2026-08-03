@@ -14,6 +14,7 @@ import inspect
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -480,7 +481,7 @@ class TestLifecycleExactOnce(unittest.TestCase):
         st = vc._initial_state(m["run_id"], vc._manifest_digest(m))
         auth = vc._build_authorization(m, st)
         plan = auth["lifecycle_plan"]
-        self.assertEqual(len(plan), 4)
+        self.assertEqual(len(plan), len(vc.LIFECYCLE_PLAN))
         self.assertEqual(plan[0]["action"], "suspend")
         self.assertEqual(plan[-1]["action"], "s5")
 
@@ -611,11 +612,12 @@ class TestEvidenceContracts(unittest.TestCase):
         c = vc.STAGE_EVIDENCE_CONTRACTS["07-lease"]
         self.assertEqual(c["min_duration"], 20)
 
-    def test_stage08_contract_has_16_results(self):
+    def test_stage08_contract_tracks_lockdown_compatible_plan(self):
         c = vc.STAGE_EVIDENCE_CONTRACTS["08-lifecycle"]
-        self.assertEqual(c["results"], 16)
-        self.assertEqual(len(c["result_actions"]), 16)
-        self.assertEqual(c["min_duration"], 100)
+        expected_results = len(vc.LIFECYCLE_PLAN) * 4
+        self.assertEqual(c["results"], expected_results)
+        self.assertEqual(len(c["result_actions"]), expected_results)
+        self.assertEqual(c["min_duration"], len(vc.LIFECYCLE_PLAN) * 2 * 13)
 
     def test_stage09_requires_2_results(self):
         c = vc.STAGE_EVIDENCE_CONTRACTS["09-low-target"]
@@ -2236,14 +2238,160 @@ class TestStage08ExactContract(unittest.TestCase):
 
     def test_08_contract_has_exact_values(self):
         c = vc.STAGE_EVIDENCE_CONTRACTS["08-lifecycle"]
-        self.assertEqual(c["results"], 16)
-        self.assertEqual(len(c["result_actions"]), 16)
+        self.assertNotIn(
+            "hibernate", [action for action, _prefix, _cp in vc.LIFECYCLE_PLAN]
+        )
+        self.assertEqual(c["results"], len(vc.LIFECYCLE_PLAN) * 4)
+        self.assertEqual(len(c["result_actions"]), len(vc.LIFECYCLE_PLAN) * 4)
         for i, act in enumerate(c["result_actions"]):
             if i % 2 == 0:
                 self.assertEqual(act, "both_4600_12")
             else:
                 self.assertEqual(act, "auto_reset")
-        self.assertEqual(c["min_duration"], 100)
+        self.assertEqual(c["min_duration"], len(vc.LIFECYCLE_PLAN) * 2 * 13)
+
+    def test_lifecycle_verify_phases_allow_firmware_automatic_low_rpm(self):
+        phases = vc._lifecycle_phase_expectations(list(vc.LIFECYCLE_PLAN))
+        for repetition in range(2):
+            for _action, prefix, _checkpoint in vc.LIFECYCLE_PLAN:
+                self.assertEqual(phases[f"{prefix}-both4600-r{repetition}"][2], 2000)
+                self.assertEqual(
+                    phases[f"{prefix}-verify-r{repetition}"][2],
+                    vc.LIFECYCLE_AUTO_SAMPLE_MIN_RPM,
+                )
+
+    def test_lifecycle_csv_accepts_stop_then_restart(self):
+        td = _temp_run_dir()
+        try:
+            expectations = vc._lifecycle_phase_expectations(list(vc.LIFECYCLE_PLAN))
+            rows: list[tuple[str, int]] = []
+            timestamps: list[float] = []
+            for phase in expectations:
+                rpms = (
+                    (0, vc.LIFECYCLE_RESTART_MIN_RPM)
+                    if "-verify-" in phase
+                    else (4400, 4400)
+                )
+                rows.extend((phase, rpm) for rpm in rpms)
+                timestamps.extend((0.0, 1.0))
+            path = _make_csv(
+                td,
+                "stage08-restart.csv",
+                rows,
+                timestamps=timestamps,
+                phase_expectations=expectations,
+            )
+            evidence = vc._validate_stage08_csv(path)
+            self.assertEqual(
+                len(evidence["restart_peak_rpm"]), len(vc.LIFECYCLE_PLAN) * 2
+            )
+            for peaks in evidence["restart_peak_rpm"].values():
+                self.assertEqual(peaks, [vc.LIFECYCLE_RESTART_MIN_RPM] * 2)
+        finally:
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_lifecycle_csv_rejects_fan_that_does_not_restart(self):
+        td = _temp_run_dir()
+        try:
+            expectations = vc._lifecycle_phase_expectations(list(vc.LIFECYCLE_PLAN))
+            rows: list[tuple[str, int]] = []
+            timestamps: list[float] = []
+            failed_phase = next(phase for phase in expectations if "-verify-" in phase)
+            for phase in expectations:
+                if phase == failed_phase:
+                    rpms = (0, vc.LIFECYCLE_RESTART_MIN_RPM - 1)
+                elif "-verify-" in phase:
+                    rpms = (0, vc.LIFECYCLE_RESTART_MIN_RPM)
+                else:
+                    rpms = (4400, 4400)
+                rows.extend((phase, rpm) for rpm in rpms)
+                timestamps.extend((0.0, 1.0))
+            path = _make_csv(
+                td,
+                "stage08-no-restart.csv",
+                rows,
+                timestamps=timestamps,
+                phase_expectations=expectations,
+            )
+            with self.assertRaisesRegex(RuntimeError, "did not restart"):
+                vc._validate_stage08_csv(path)
+        finally:
+            shutil.rmtree(td, ignore_errors=True)
+
+
+class TestLifecycleBackendReadiness(unittest.TestCase):
+    def test_wait_requires_fully_idle_automatic_status(self):
+        not_ready = {
+            "ready": True,
+            "mode": "idle",
+            "action_pending": False,
+            "manual_active": False,
+            "possibly_manual": False,
+            "lease_armed": True,
+            "low_lease_armed": False,
+        }
+        ready = {**not_ready, "lease_armed": False}
+        pending = {**ready, "action_pending": True}
+        missing_pending = {
+            key: value for key, value in ready.items() if key != "action_pending"
+        }
+        with (
+            mock.patch.object(vc, "_backend_available", return_value=True),
+            mock.patch.object(
+                vc,
+                "_backend_status",
+                side_effect=[not_ready, pending, missing_pending, ready],
+            ) as status_mock,
+            mock.patch.object(vc.time, "sleep"),
+        ):
+            vc._wait_lifecycle_backend_idle(timeout=1)
+        self.assertEqual(status_mock.call_count, 4)
+
+
+class TestLateDevelopmentInitialization(unittest.TestCase):
+    def test_marks_stages_00_through_07_waived_and_starts_at_08(self):
+        td = _temp_run_dir()
+        shutil.rmtree(td)
+        try:
+            with (
+                mock.patch.object(
+                    vc, "_resolve_run_dir", side_effect=lambda path: path
+                ),
+                mock.patch.object(vc, "_validate_run_dir_owner"),
+                mock.patch.object(vc, "_machine_snapshot", return_value={"dmi": {}}),
+                mock.patch.object(vc, "_verify_dmi_bios"),
+                mock.patch.object(vc, "_artifact_hashes", return_value={}),
+                mock.patch.object(vc, "BACKEND_MODULE", td / "missing.ko"),
+                mock.patch.object(vc, "BACKEND_SOURCE", td / "missing.c"),
+            ):
+                vc._do_init_late_development(td)
+            manifest = json.loads((td / "manifest.json").read_text(encoding="ascii"))
+            state = json.loads((td / "state.json").read_text(encoding="ascii"))
+            self.assertEqual(manifest["development_start_stage"], "08-lifecycle")
+            self.assertEqual(state["cursor"]["stage"], "08-lifecycle")
+            for stage_id in vc.STAGE_ORDER[:8]:
+                self.assertEqual(state["stages"][stage_id]["status"], "passed")
+                self.assertTrue(state["stages"][stage_id]["development_waived"])
+            self.assertEqual(state["stages"]["08-lifecycle"]["status"], "pending")
+            vc._validate_state_fully(td, state)
+        finally:
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_wait_rejects_unrecovered_immediately(self):
+        status = {
+            "ready": True,
+            "mode": "unrecovered",
+            "manual_active": True,
+            "possibly_manual": True,
+            "lease_armed": False,
+            "low_lease_armed": False,
+        }
+        with (
+            mock.patch.object(vc, "_backend_available", return_value=True),
+            mock.patch.object(vc, "_backend_status", return_value=status),
+            self.assertRaisesRegex(RuntimeError, "unrecovered"),
+        ):
+            vc._wait_lifecycle_backend_idle(timeout=1)
 
 
 class TestLifecycleNoDoubleAdvance(unittest.TestCase):
@@ -2261,16 +2409,16 @@ class TestLifecycleNoDoubleAdvance(unittest.TestCase):
                 st["stages"][sid]["status"] = "passed"
             st["cursor"] = {"stage": "08-lifecycle", "step": 4, "repetition": 0}
             ctx = st.setdefault("stage_context", {})
-            ctx["lifecycle_action"] = "hibernate"
+            ctx["lifecycle_action"] = "reboot"
             ctx["pre_action_boot_id"] = "old-boot"
             ctx["output"] = "08-life.csv"
             vc._save_state(td, st)
             pre_step = st["cursor"]["step"]
             with (
-                mock.patch("validation_core._boot_id", return_value="old-boot"),
+                mock.patch("validation_core._boot_id", return_value="new-boot"),
                 mock.patch.object(vc, "_capture_csv"),
             ):
-                vc._reconcile_lifecycle_resume(td, st, "hibernate")
+                vc._reconcile_lifecycle_resume(td, st, "reboot")
             post_step = st["cursor"]["step"]
             self.assertEqual(
                 post_step,

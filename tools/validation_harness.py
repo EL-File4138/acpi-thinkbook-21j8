@@ -21,6 +21,7 @@ try:
         _do_authorize_full,
         _do_dry_run,
         _do_init,
+        _do_init_late_development,
         _do_install_resume_service,
         _do_plan,
         _do_remove_resume_service,
@@ -36,6 +37,7 @@ except ImportError:
         _do_authorize_full,
         _do_dry_run,
         _do_init,
+        _do_init_late_development,
         _do_install_resume_service,
         _do_plan,
         _do_remove_resume_service,
@@ -51,6 +53,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("plan")
     pi = sub.add_parser("init")
     pi.add_argument("run_dir", type=Path)
+    pil = sub.add_parser("init-late-development")
+    pil.add_argument("run_dir", type=Path)
     ps = sub.add_parser("status")
     ps.add_argument("run_dir", type=Path)
     pd = sub.add_parser("dry-run")
@@ -81,6 +85,8 @@ def main() -> int:
             _do_plan()
         elif args.command == "init":
             _do_init(args.run_dir)
+        elif args.command == "init-late-development":
+            _do_init_late_development(args.run_dir)
         elif args.command == "status":
             _do_status(args.run_dir)
         elif args.command == "dry-run":

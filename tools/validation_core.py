@@ -91,6 +91,9 @@ LOW_ACTION_SEMANTICS = (
     "Hard 3s completion is impossible; the kernel schedules a reset attempt by deadline."
 )
 
+LIFECYCLE_AUTO_SAMPLE_MIN_RPM = 0
+LIFECYCLE_RESTART_MIN_RPM = 1000
+
 STAGE_ORDER: tuple[str, ...] = (
     "00-provenance",
     "01-baseline",
@@ -214,11 +217,10 @@ EXCLUDED: tuple[str, ...] = (
 
 LIFECYCLE_PLAN: tuple[tuple[str, str, bool], ...] = (
     ("suspend", "08-suspend", False),
-    ("hibernate", "08-hibernate", False),
     ("reboot", "08-reboot", False),
     ("s5", "08-s5", True),
 )
-LIFECYCLE_ONE_SHOT: frozenset[str] = frozenset({"hibernate", "reboot", "s5"})
+LIFECYCLE_ONE_SHOT: frozenset[str] = frozenset({"reboot", "s5"})
 
 # evidence contracts per stage
 STAGE_EVIDENCE_CONTRACTS: dict[str, dict[str, Any]] = {
@@ -308,31 +310,19 @@ STAGE_EVIDENCE_CONTRACTS: dict[str, dict[str, Any]] = {
     },
     "08-lifecycle": {
         "csv": True,
-        "results": 16,
+        "results": len(LIFECYCLE_PLAN) * 4,
         "phases": [
             f"{prefix}-{suffix}-r{rep}"
             for rep in range(2)
             for _action, prefix, _checkpoint in LIFECYCLE_PLAN
             for suffix in ("both4600", "verify")
         ],
-        "min_duration": 100,
+        "min_duration": len(LIFECYCLE_PLAN) * 2 * (3 + 10),
         "result_actions": [
-            "both_4600_12",
-            "auto_reset",
-            "both_4600_12",
-            "auto_reset",
-            "both_4600_12",
-            "auto_reset",
-            "both_4600_12",
-            "auto_reset",
-            "both_4600_12",
-            "auto_reset",
-            "both_4600_12",
-            "auto_reset",
-            "both_4600_12",
-            "auto_reset",
-            "both_4600_12",
-            "auto_reset",
+            action
+            for _repetition in range(2)
+            for _lifecycle in LIFECYCLE_PLAN
+            for action in ("both_4600_12", "auto_reset")
         ],
     },
     "09-low-target": {
@@ -1282,6 +1272,42 @@ def _wait_policy(profile: str, policy: dict[str, int], timeout: float = 15.0) ->
     raise RuntimeError("policy did not converge")
 
 
+def _wait_lifecycle_backend_idle(timeout: float = 30.0) -> None:
+    """Wait for the WMI backend to finish resume and report automatic mode."""
+    deadline = time.monotonic() + timeout
+    last_error = "backend unavailable"
+    while time.monotonic() < deadline:
+        try:
+            if not _backend_available():
+                last_error = "backend unavailable"
+            else:
+                status = _backend_status()
+                mode = status.get("mode")
+                if mode == "unrecovered":
+                    raise RuntimeError(
+                        "backend reported unrecovered after lifecycle event"
+                    )
+                if (
+                    status.get("ready") is True
+                    and mode == "idle"
+                    and status.get("action_pending") is False
+                    and status.get("manual_active") is False
+                    and status.get("possibly_manual") is False
+                    and status.get("lease_armed") is False
+                    and status.get("low_lease_armed") is False
+                ):
+                    return
+                last_error = f"backend not idle: mode={mode!r}"
+        except RuntimeError as exc:
+            if "unrecovered" in str(exc):
+                raise
+            last_error = str(exc)
+        except (OSError, ValueError) as exc:
+            last_error = str(exc)
+        time.sleep(0.25)
+    raise RuntimeError(f"lifecycle backend did not become ready and idle: {last_error}")
+
+
 def _wait_manual_action_ready(timeout: float = 90.0) -> None:
     deadline = time.monotonic() + timeout
     stable_samples = 0
@@ -1599,6 +1625,27 @@ def _validate_stage09_csv(path: Path) -> dict[str, object]:
     return evidence
 
 
+def _validate_stage08_csv(path: Path) -> dict[str, object]:
+    expectations = _lifecycle_phase_expectations(list(LIFECYCLE_PLAN))
+    data, rows = _read_csv_snapshot(path)
+    evidence = _validate_phase_csv(path, expectations, snapshot=(data, rows))
+    restart_peaks: dict[str, list[int]] = {}
+    for phase in expectations:
+        if "-verify-" not in phase:
+            continue
+        phase_rows = [row for row in rows if row["phase"] == phase]
+        fan1_peak = max(int(row["fan1_rpm"]) for row in phase_rows)
+        fan2_peak = max(int(row["fan2_rpm"]) for row in phase_rows)
+        restart_peaks[phase] = [fan1_peak, fan2_peak]
+        if min(fan1_peak, fan2_peak) < LIFECYCLE_RESTART_MIN_RPM:
+            raise RuntimeError(
+                f"stage08 phase {phase} fans did not restart: "
+                f"peaks={[fan1_peak, fan2_peak]}"
+            )
+    evidence["restart_peak_rpm"] = restart_peaks
+    return evidence
+
+
 # ── load persistent run ────────────────────────────────────────────────
 
 
@@ -1676,9 +1723,16 @@ def _scope_summary(manifest: dict[str, object], state: dict[str, object]) -> str
         f"Kernel              : {manifest['snapshot']['kernel']}",
         f"Project             : {PROJECT}",
         f"Capabilities digest : {CAPABILITIES_DIGEST}",
-        "",
-        "Capabilities (15):",
     ]
+    if manifest.get("development_start_stage") == "08-lifecycle":
+        lines.extend(
+            [
+                "Run mode            : NON-COMPLIANT late-stage development",
+                "Waived stages       : 00-provenance through 07-lease",
+                "Executable stages   : 08-lifecycle and 09-low-target only",
+            ]
+        )
+    lines.extend(["", "Capabilities (15):"])
     for c in sorted(BACKEND_CAPABILITIES):
         lines.append(f"  {c}")
     lines.append("")
@@ -1898,6 +1952,16 @@ def _finish_stage(
             csv_index = evidence.index(csv_ev_list[0])
             evidence[csv_index] = canonical_csv
             csv_ev_list[0] = canonical_csv
+        elif stage_id == "08-lifecycle":
+            canonical_csv = _validate_stage08_csv(csv_path)
+            if csv_ev_list[0].get("sha256") != canonical_csv["sha256"]:
+                raise RuntimeError(
+                    "stage 08-lifecycle CSV changed between validation and finish"
+                )
+            csv_index = evidence.index(csv_ev_list[0])
+            evidence[csv_index] = canonical_csv
+            csv_ev_list[0] = canonical_csv
+            _data, rows = _read_csv_snapshot(csv_path)
         else:
             _data, rows = _read_csv_snapshot(csv_path)
             if not rows:
@@ -2471,6 +2535,25 @@ def _stage07_lease(run_dir: Path, state: dict[str, object], dry: bool) -> None:
     )
 
 
+def _lifecycle_phase_expectations(
+    plan: list[tuple[str, str, bool]],
+) -> dict[str, tuple[str, dict[str, int], int]]:
+    phases: dict[str, tuple[str, dict[str, int], int]] = {}
+    for repetition in range(2):
+        for _action, prefix, _checkpoint in plan:
+            phases[f"{prefix}-both4600-r{repetition}"] = (
+                "performance",
+                EXPECTED_POLICY_PERFORMANCE,
+                2000,
+            )
+            phases[f"{prefix}-verify-r{repetition}"] = (
+                "performance",
+                EXPECTED_POLICY_PERFORMANCE,
+                LIFECYCLE_AUTO_SAMPLE_MIN_RPM,
+            )
+    return phases
+
+
 def _stage08_lifecycle(run_dir: Path, state: dict[str, object], dry: bool) -> None:
     ctx = state.setdefault("stage_context", {})
     step = state["cursor"].get("step", 0)
@@ -2496,19 +2579,7 @@ def _stage08_lifecycle(run_dir: Path, state: dict[str, object], dry: bool) -> No
 
     if rep >= 2:
         if not dry:
-            phases: dict[str, tuple[str, dict[str, int], int]] = {}
-            for r in range(2):
-                for _la, lp, _oc in plan:
-                    phases[f"{lp}-both4600-r{r}"] = (
-                        "performance",
-                        EXPECTED_POLICY_PERFORMANCE,
-                        2000,
-                    )
-                    phases[f"{lp}-verify-r{r}"] = (
-                        "performance",
-                        EXPECTED_POLICY_PERFORMANCE,
-                        2000,
-                    )
+            phases = _lifecycle_phase_expectations(plan)
             if output.exists():
                 csv_ev = _validate_phase_csv(output, phases)
             else:
@@ -2566,6 +2637,7 @@ def _stage08_lifecycle(run_dir: Path, state: dict[str, object], dry: bool) -> No
         new_id = _boot_id()
         if new_id != pre_id:
             raise RuntimeError("suspend returned to different boot")
+        _wait_lifecycle_backend_idle()
         _dispatch_backend_action(run_dir, state, "auto_reset")
         _capture_csv(
             output,
@@ -2573,7 +2645,7 @@ def _stage08_lifecycle(run_dir: Path, state: dict[str, object], dry: bool) -> No
             10,
             "performance",
             EXPECTED_POLICY_PERFORMANCE,
-            2000,
+            LIFECYCLE_AUTO_SAMPLE_MIN_RPM,
         )
         ctx.pop("lifecycle_action", None)
         ctx.pop("pre_action_boot_id", None)
@@ -2882,6 +2954,7 @@ def _reconcile_lifecycle_resume(
     output = run_dir / output_name
 
     _ensure_backend_loaded()
+    _wait_lifecycle_backend_idle()
     _dispatch_backend_action(run_dir, state, "auto_reset")
     _capture_csv(
         output,
@@ -2889,7 +2962,7 @@ def _reconcile_lifecycle_resume(
         10,
         "performance",
         EXPECTED_POLICY_PERFORMANCE,
-        2000,
+        LIFECYCLE_AUTO_SAMPLE_MIN_RPM,
     )
 
     ctx["boot_id"] = cur_boot
@@ -3080,6 +3153,40 @@ def _do_init(run_dir: Path) -> None:
         _write_json_durable(run_dir / "manifest.json", manifest)
         _write_json_durable(run_dir / "state.json", st)
     print(f"initialized {run_dir}")
+
+
+def _do_init_late_development(run_dir: Path) -> None:
+    """Create a non-compliant run that executes only stages 08 and 09."""
+    _do_init(run_dir)
+    run_dir = _resolve_run_dir(run_dir)
+    with locked_run(run_dir):
+        manifest = json.loads((run_dir / "manifest.json").read_text(encoding="ascii"))
+        state = json.loads((run_dir / "state.json").read_text(encoding="ascii"))
+        manifest["development_start_stage"] = "08-lifecycle"
+        manifest["waived_stages"] = list(STAGE_ORDER[:8])
+        state["manifest_digest"] = _manifest_digest(manifest)
+
+        waiver_path = run_dir / "late-development-waiver.json"
+        waiver = {
+            "schema": SCHEMA,
+            "run_id": state["run_id"],
+            "non_compliant": True,
+            "waived_stages": list(STAGE_ORDER[:8]),
+            "reason": "Debug stages 08-09 before a fresh full compliant run",
+            "created_at_utc": _now_iso(),
+        }
+        _write_json_durable(waiver_path, waiver)
+        waiver_evidence = _make_evidence(waiver_path, non_compliant=True)
+        for stage_id in STAGE_ORDER[:8]:
+            state["stages"][stage_id] = {
+                "status": "passed",
+                "evidence": [waiver_evidence],
+                "development_waived": True,
+            }
+        state["cursor"] = {"stage": "08-lifecycle", "step": 0, "repetition": 0}
+        _write_json_durable(run_dir / "manifest.json", manifest)
+        _save_state(run_dir, state)
+    print(f"initialized non-compliant late-stage development run {run_dir}")
 
 
 def _do_status(run_dir: Path) -> None:
