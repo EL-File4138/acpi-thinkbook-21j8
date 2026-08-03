@@ -1092,6 +1092,16 @@ class TestInstalledServiceFromTempTree(unittest.TestCase):
                 unit = vc._generate_resume_unit(td)
             self.assertIn("authorization.json", unit)
             self.assertIn("state.json", unit)
+            pre_commands = [
+                shlex.split(line.removeprefix("ExecStartPre="))
+                for line in unit.splitlines()
+                if line.startswith("ExecStartPre=")
+            ]
+            self.assertEqual(len(pre_commands), 2)
+            for command in pre_commands:
+                self.assertEqual(command[:3], ["/usr/bin/python3", "-I", "-c"])
+                compile(command[3], "<systemd-exec-start-pre>", "exec")
+                self.assertIn(str(td), command[3])
         finally:
             import shutil
 

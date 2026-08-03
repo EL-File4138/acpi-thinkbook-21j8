@@ -3136,6 +3136,7 @@ def _generate_resume_unit(run_dir: Path) -> str:
     libexec = _install_copies(digest, expected_hashes)
     harness_abspath = libexec / "tools" / "validation_harness.py"
     run_dir_esc = shlex.quote(str(run_dir))
+    run_dir_py = json.dumps(str(run_dir))
     return textwrap.dedent(f"""\
     [Unit]
     Description=ThinkBook Validation Resume for {state["run_id"]}
@@ -3145,8 +3146,8 @@ def _generate_resume_unit(run_dir: Path) -> str:
     [Service]
     Type=oneshot
     User=root
-    ExecStartPre=/usr/bin/python3 -I -c 'import json,pathlib as p;d=p.Path({run_dir_esc});assert d.is_dir();assert d.stat().st_uid==0'
-    ExecStartPre=/usr/bin/python3 -I -c 'import json,pathlib as p;a=json.loads((p.Path({run_dir_esc})/"authorization.json").read_text());s=json.loads((p.Path({run_dir_esc})/"state.json").read_text());assert a.get("run_id")==s["run_id"]'
+    ExecStartPre=/usr/bin/python3 -I -c 'import json,pathlib as p;d=p.Path({run_dir_py});assert d.is_dir();assert d.stat().st_uid==0'
+    ExecStartPre=/usr/bin/python3 -I -c 'import json,pathlib as p;a=json.loads((p.Path({run_dir_py})/"authorization.json").read_text());s=json.loads((p.Path({run_dir_py})/"state.json").read_text());assert a.get("run_id")==s["run_id"]'
     ExecStart=/usr/bin/python3 -I {shlex.quote(str(harness_abspath))} resume {run_dir_esc} --noninteractive
     WorkingDirectory={shlex.quote(str(libexec))}
     Environment=PYTHONUNBUFFERED=1
