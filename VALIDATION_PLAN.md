@@ -34,7 +34,7 @@ The full run uses the combined `thinkbook_validation.ko`, not
 unloading read-only; unloads backend with automatic reset then restores
 read-only module. Both modules are never loaded simultaneously.
 
-Debugfs root: `/sys/kernel/debug/thinkbook_21j8_validation/`
+Sysfs root: `/sys/kernel/thinkbook_21j8_validation/`
 
 ```text
 capabilities   read-only list of 15 exact fixed actions
@@ -54,7 +54,7 @@ lease_expire_test userspace_exit_test telemetry_fault_test driver_remove_test
 fan1_3000_fan2_4600_3s fan2_3000_fan1_4600_3s
 ```
 
-Files must be regular non-symlink debugfs nodes; action write-only; result
+Files must be regular non-symlink sysfs nodes; action write-only; result
 versioned JSON with generation/sequence/errno/ack/recovery. Backend must be
 idle or auto-safe before proceeding. No numeric method selector, raw payload,
 target input, EC register, or arbitrary WMI pass-through is exposed.

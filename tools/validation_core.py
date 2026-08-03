@@ -46,7 +46,7 @@ INIT_PATH = PROJECT / "tools" / "__init__.py"
 
 PROFILE_SYSFS = Path("/sys/firmware/acpi/platform_profile")
 PROFILE_CHOICES = Path("/sys/firmware/acpi/platform_profile_choices")
-BACKEND_DIR = Path("/sys/kernel/debug/thinkbook_21j8_validation")
+BACKEND_DIR = Path("/sys/kernel/thinkbook_21j8_validation")
 BACKEND_MODULE = PROJECT / "thinkbook_validation.ko"
 BACKEND_SOURCE = PROJECT / "thinkbook_validation.c"
 READ_ONLY_MODULE_NAME = "thinkbook_wmi_fan"

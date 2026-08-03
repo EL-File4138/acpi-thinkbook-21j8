@@ -3,12 +3,12 @@
 #include <linux/acpi.h>
 #include <linux/completion.h>
 #include <linux/crypto.h>
-#include <linux/debugfs.h>
 #include <linux/delay.h>
 #include <linux/dmi.h>
 #include <linux/hrtimer.h>
 #include <linux/hwmon.h>
 #include <linux/hwmon-sysfs.h>
+#include <linux/kobject.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/notifier.h>
@@ -17,7 +17,7 @@
 #include <linux/spinlock.h>
 #include <linux/string.h>
 #include <linux/suspend.h>
-#include <linux/uaccess.h>
+#include <linux/sysfs.h>
 #include <linux/wmi.h>
 #include <linux/workqueue.h>
 #include <crypto/hash.h>
@@ -105,7 +105,7 @@ static const char caps_str[] =
 	"fan1_4600\nfan2_4600\nboth_4600_12\nboth_4600_21\nauto_reset\n"
 	"lease_expire_test\nuserspace_exit_test\n"
 	"telemetry_fault_test\ndriver_remove_test\n"
-	"fan1_3000_fan2_4600_3s\nfan2_3000_fan1_4600_3s\n";
+	"fan1_3000_fan2_4600_3s\nfan2_3000_fan1_4600_3s";
 
 static bool action_ok(const char *a)
 {
@@ -175,7 +175,7 @@ struct validation {
 	acpi_handle dytc_handle;
 	acpi_handle pl_handles[F_COUNT];
 
-	struct dentry *debugfs_dir;
+	struct kobject *control_kobj;
 	bool ready;
 
 	enum mode mode;
@@ -2418,35 +2418,20 @@ static const struct dmi_system_id dmi_tbl[] = {
 };
 MODULE_DEVICE_TABLE(dmi, dmi_tbl);
 
-/* --- Debugfs --- */
+/* --- Sysfs validation control --- */
 
-struct dbuf {
-	char *d;
-	size_t l;
-};
-
-static int status_open(struct inode *ino, struct file *filp)
+static ssize_t status_show(struct kobject *kobj, struct kobj_attribute *attr,
+			   char *buf)
 {
-	struct dbuf *b;
 	struct telemetry tm = { };
 	struct jout j;
 	unsigned long f;
-
-	b = kzalloc_obj(*b, GFP_KERNEL);
-	if (!b)
-		return -ENOMEM;
-
-	b->d = kzalloc(2048, GFP_KERNEL);
-	if (!b->d) {
-		kfree(b);
-		return -ENOMEM;
-	}
 
 	mutex_lock(&g.fw_lock);
 	read_telem(&g, &tm);
 	mutex_unlock(&g.fw_lock);
 
-	jinit(&j, b->d, 2048);
+	jinit(&j, buf, PAGE_SIZE);
 
 	spin_lock_irqsave(&g.state_lock, f);
 	jpf(&j, "{\"version\":\"1.0\",\"generation\":%llu,\"sequence\":%llu,\"mode\":\"%s\",\"ready\":%s,\"action_pending\":%s,\"manual_active\":%s,\"possibly_manual\":%s,\"lease_armed\":%s,\"low_lease_armed\":%s,\"action\":\"%s\",\"telemetry_valid\":%s,\"fans\":[%ld,%ld],\"temps\":[%ld,%ld,%ld,%ld,%ld,%ld,%ld],\"policy\":{", g.generation, g.action_sequence, mode_names[g.mode], g.ready ? "true" : "false", g.action_pending ? "true" : "false", g.manual_active ? "true" : "false", g.possibly_manual ? "true" : "false", g.lease_armed ? "true" : "false", g.low_lease_armed ? "true" : "false", g.action_name, tm.valid ? "true" : "false", tm.fans[0], tm.fans[1], tm.temps[0], tm.temps[1], tm.temps[2], tm.temps[3], tm.temps[4], tm.temps[5], tm.temps[6]);
@@ -2454,51 +2439,14 @@ static int status_open(struct inode *ino, struct file *filp)
 
 	jpol(&j, tm.policy);
 	jpf(&j, "}}\n");
-
-	b->l = strlen(b->d);
-	filp->private_data = b;
-	return 0;
+	return strlen(buf);
 }
 
-static ssize_t status_read(struct file *f, char __user *u, size_t c, loff_t *o)
+static ssize_t result_show(struct kobject *kobj, struct kobj_attribute *attr,
+			   char *buf)
 {
-	struct dbuf *b = f->private_data;
-
-	return simple_read_from_buffer(u, c, o, b->d, b->l);
-}
-
-static int status_rel(struct inode *i, struct file *f)
-{
-	struct dbuf *b = f->private_data;
-
-	kfree(b->d);
-	kfree(b);
-	return 0;
-}
-
-static const struct file_operations status_fops = {
-	.owner = THIS_MODULE,
-	.open = status_open,
-	.read = status_read,
-	.llseek = default_llseek,
-	.release = status_rel,
-};
-
-static int result_open(struct inode *ino, struct file *filp)
-{
-	struct dbuf *b;
 	struct jout j;
 	unsigned long f;
-
-	b = kzalloc_obj(*b, GFP_KERNEL);
-	if (!b)
-		return -ENOMEM;
-
-	b->d = kzalloc(4096, GFP_KERNEL);
-	if (!b->d) {
-		kfree(b);
-		return -ENOMEM;
-	}
 
 	spin_lock_irqsave(&g.result_lock, f);
 	if (g.has_result) {
@@ -2507,7 +2455,7 @@ static int result_open(struct inode *ino, struct file *filp)
 		r = g.last_result;
 		spin_unlock_irqrestore(&g.result_lock, f);
 
-		jinit(&j, b->d, 4096);
+		jinit(&j, buf, PAGE_SIZE);
 		jpf(&j, "{\"version\":\"1.0\",\"generation\":%llu,\"sequence\":%llu,\"action\":\"%s\",\"errno\":%d,\"ack\":%d,\"recovery_state\":\"%s\",\"recovery_errno\":%d,\"recovery_ack\":%d,\"simulated\":%s,\"deadline_kind\":\"%s\",\"deadline_armed_ns\":%llu,\"reset_queued_ns\":%llu,\"reset_call_start_ns\":%llu,\"reset_complete_ns\":%llu,\"final_mode\":\"%s\",\"final_manual_active\":%s,\"final_possibly_manual\":%s,\"lease_armed\":%s,\"low_lease_armed\":%s,\"telemetry_valid\":%s,\"pre\":{", r.generation, r.sequence, r.action, r.errno_val, r.ack, r.recovery_state, r.recovery_errno, r.recovery_ack, r.simulated ? "true" : "false", r.deadline_kind, r.deadline_armed_ns, r.reset_queued_ns, r.reset_call_start_ns, r.reset_complete_ns, r.final_mode, r.final_manual_active ? "true" : "false", r.final_possibly_manual ? "true" : "false", r.lease_armed ? "true" : "false", r.low_lease_armed ? "true" : "false", r.telemetry_valid ? "true" : "false");
 		jtm(&j, &r.pre);
 		jpf(&j, "},\"post\":{");
@@ -2515,68 +2463,34 @@ static int result_open(struct inode *ino, struct file *filp)
 		jpf(&j, "}}\n");
 	} else {
 		spin_unlock_irqrestore(&g.result_lock, f);
-		memcpy(b->d, "{\"action\":\"none\",\"state\":\"idle\"}\n", 34);
+		return sysfs_emit(buf,
+				  "{\"action\":\"none\",\"state\":\"idle\"}\n");
 	}
-
-	b->l = strlen(b->d);
-	filp->private_data = b;
-	return 0;
+	return strlen(buf);
 }
 
-static ssize_t result_read(struct file *f, char __user *u, size_t c, loff_t *o)
+static ssize_t capabilities_show(struct kobject *kobj,
+				 struct kobj_attribute *attr, char *buf)
 {
-	struct dbuf *b = f->private_data;
-
-	return simple_read_from_buffer(u, c, o, b->d, b->l);
+	return sysfs_emit(buf, "%s\n", caps_str);
 }
 
-static int result_rel(struct inode *i, struct file *f)
-{
-	struct dbuf *b = f->private_data;
-
-	kfree(b->d);
-	kfree(b);
-	return 0;
-}
-
-static const struct file_operations result_fops = {
-	.owner = THIS_MODULE,
-	.open = result_open,
-	.read = result_read,
-	.llseek = default_llseek,
-	.release = result_rel,
-};
-
-static ssize_t cap_read(struct file *f, char __user *u, size_t c, loff_t *o)
-{
-	return simple_read_from_buffer(u, c, o, caps_str,
-				       sizeof(caps_str) - 1);
-}
-
-static const struct file_operations cap_fops = {
-	.owner = THIS_MODULE,
-	.read = cap_read,
-	.llseek = default_llseek,
-};
-
-static ssize_t action_write(struct file *f, const char __user *u,
-			    size_t c, loff_t *o)
+static ssize_t action_store(struct kobject *kobj, struct kobj_attribute *attr,
+			    const char *buf, size_t count)
 {
 	char a[128];
 	int r;
 
-	if (!c || c >= sizeof(a))
+	if (!count || count >= sizeof(a))
 		return -EINVAL;
-	if (copy_from_user(a, u, c))
-		return -EFAULT;
+	memcpy(a, buf, count);
+	a[count] = '\0';
 
-	a[c] = '\0';
-
-	if (memchr(a, '\0', c))
+	if (memchr(a, '\0', count))
 		return -EINVAL;
 
-	if (a[c - 1] == '\n')
-		a[c - 1] = '\0';
+	if (a[count - 1] == '\n')
+		a[count - 1] = '\0';
 
 	if (strcspn(a, " \t\r\n\v\f") != strlen(a))
 		return -EINVAL;
@@ -2587,13 +2501,23 @@ static ssize_t action_write(struct file *f, const char __user *u,
 		return -EINVAL;
 
 	r = execute_action(&g, a);
-	return r ? r : c;
+	return r ? r : count;
 }
 
-static const struct file_operations act_fops = {
-	.owner = THIS_MODULE,
-	.write = action_write,
-	.llseek = noop_llseek,
+static struct kobj_attribute capabilities_attr = __ATTR_RO(capabilities);
+static struct kobj_attribute status_attr = __ATTR_RO(status);
+static struct kobj_attribute result_attr = __ATTR_RO(result);
+static struct kobj_attribute action_attr = __ATTR_WO(action);
+
+static struct attribute *control_attrs[] = {
+	&capabilities_attr.attr,
+	&status_attr.attr,
+	&result_attr.attr,
+	NULL,
+};
+
+static const struct attribute_group control_group = {
+	.attrs = control_attrs,
 };
 
 /* --- PM / reboot --- */
@@ -2726,28 +2650,16 @@ static int __init thinkbook_validation_init(void)
 		goto e2;
 	}
 
-	g.debugfs_dir = debugfs_create_dir("thinkbook_21j8_validation", NULL);
-	if (IS_ERR_OR_NULL(g.debugfs_dir)) {
-		r = g.debugfs_dir ? PTR_ERR(g.debugfs_dir) : -ENOMEM;
-		g.debugfs_dir = NULL;
+	g.control_kobj = kobject_create_and_add("thinkbook_21j8_validation",
+					       kernel_kobj);
+	if (!g.control_kobj) {
+		r = -ENOMEM;
 		goto e2;
 	}
 
-	if (!debugfs_create_file("capabilities", 0444, g.debugfs_dir,
-				 NULL, &cap_fops)) {
-		r = -ENOMEM;
+	r = sysfs_create_group(g.control_kobj, &control_group);
+	if (r)
 		goto e3;
-	}
-	if (!debugfs_create_file("status", 0444, g.debugfs_dir,
-				 NULL, &status_fops)) {
-		r = -ENOMEM;
-		goto e3;
-	}
-	if (!debugfs_create_file("result", 0444, g.debugfs_dir,
-				 NULL, &result_fops)) {
-		r = -ENOMEM;
-		goto e3;
-	}
 
 	r = register_pm_notifier(&g.pm_nb);
 	if (r)
@@ -2757,11 +2669,9 @@ static int __init thinkbook_validation_init(void)
 	if (r)
 		goto e4;
 
-	if (!debugfs_create_file("action", 0200, g.debugfs_dir,
-				 NULL, &act_fops)) {
-		r = -ENOMEM;
+	r = sysfs_create_file(g.control_kobj, &action_attr.attr);
+	if (r)
 		goto e5;
-	}
 
 	spin_lock_irq(&g.state_lock);
 	g.ready = true;
@@ -2774,8 +2684,9 @@ e5:
 e4:
 	unregister_pm_notifier(&g.pm_nb);
 e3:
-	debugfs_remove_recursive(g.debugfs_dir);
-	g.debugfs_dir = NULL;
+	sysfs_remove_group(g.control_kobj, &control_group);
+	kobject_put(g.control_kobj);
+	g.control_kobj = NULL;
 e2:
 	wmi_driver_unregister(&fan_drv);
 e1:
@@ -2815,7 +2726,12 @@ static void __exit thinkbook_validation_exit(void)
 	wmi_driver_unregister(&fan_drv);
 	wmi_driver_unregister(&mbv_drv);
 
-	debugfs_remove_recursive(g.debugfs_dir);
+	if (g.control_kobj) {
+		sysfs_remove_file(g.control_kobj, &action_attr.attr);
+		sysfs_remove_group(g.control_kobj, &control_group);
+		kobject_put(g.control_kobj);
+		g.control_kobj = NULL;
+	}
 	detach_hwmon(&g);
 	destroy_workqueue(g.recovery_wq);
 }

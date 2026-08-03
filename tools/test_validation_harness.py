@@ -1600,6 +1600,12 @@ class TestEvidenceSemanticValidation(unittest.TestCase):
 # ── WMI GUID constants ───────────────────────────────────────────────────
 
 
+class TestLockdownCompatibleBackendPath(unittest.TestCase):
+    def test_backend_uses_sysfs_not_debugfs(self) -> None:
+        self.assertEqual(vc.BACKEND_DIR, Path("/sys/kernel/thinkbook_21j8_validation"))
+        self.assertNotIn("/sys/kernel/debug", str(vc.BACKEND_DIR))
+
+
 class TestWMIGuidBindings(unittest.TestCase):
     def test_guid_constants_match_exact(self):
         self.assertIn("777B54E3-DDDC-4B2C-8B88-68A26A8835D0", vc._WMI_GUID_BINDINGS)
