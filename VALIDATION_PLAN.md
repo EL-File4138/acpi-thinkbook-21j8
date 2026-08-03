@@ -10,11 +10,33 @@ or capability change invalidates the run.
 `resume RUN_DIR` then executes stages 00–09 sequentially until passed, failed,
 or an operator checkpoint. There are no stage-specific phrase gates.
 
-This plan validates a constrained write path. It does not justify a generic
-fan-curve API, arbitrary RPM targets, or PWM emulation. The intended first
-write-enabled scope is an explicit maximum-cooling control plus global MBV
-`0x64` automatic restoration. The two Stage 09 3000/4600 actions remain fixed,
-short validation transactions rather than persistent userspace controls.
+This plan supplies evidence for a three-layer platform driver:
+
+1. canonical platform profiles;
+2. independent Lenovo policy overlays;
+3. direct hwmon fan targets, driver-tracked manual ownership, global
+   return-to-automatic, telemetry, and diagnostics.
+
+The plan does not collapse those layers into one fan-control switch. Stages
+02-04 validate profile and policy composition; stages 05-09 validate direct fan
+control and recovery. The two Stage 09 3000/4600 actions remain fixed, short
+validation transactions rather than proof that arbitrary persistent curves are
+safe.
+
+The canonical profile target is:
+
+| Linux-facing profile | Firmware state |
+|---|---|
+| `low-power` | MMC mode 3 / FCMO 2 |
+| `quiet` | VAQM / FCMO 4 |
+| `balanced` | DYTC default / FCMO 0 |
+| `balanced-performance` | MMC mode 2, SUBE 0 / FCMO 1 |
+| `performance` | MMC mode 2, SUBE 1 / FCMO 0x0b |
+
+Gaming, benchmark, iEPM/intelligent modes, enhanced-performance state, and
+GPU/power controls are separate overlays. SUBE is validated as part of the
+canonical profile mapping. The other overlays require their own fixed-action
+validation before writable exposure.
 
 The state machine is `tools/validation_harness.py`. It creates one owner-only
 run directory with `manifest.json`, `state.json`, telemetry, evidence, and

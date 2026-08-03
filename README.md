@@ -19,32 +19,72 @@ Machine-specific Linux reverse engineering and validation for Lenovo product
 
 ## Driver scope conclusion
 
-The hardware results support a write-enabled driver, but not an unrestricted
-fan-curve ABI.
+The completed investigation supports a three-layer platform driver. The
+maximum-cooling control is the safest first writable fan milestone, not the
+complete driver scope.
 
-The maintained normal driver remains read-only. A first write-enabled version
-may add only a DMI/BIOS-gated, explicit maximum-cooling control using the MBV
-interface and the global MBV `0x64` return-to-automatic command. The fixed
-3000/4600 RPM composites are validated as short, kernel-timed experiments; they
-are not evidence that a persistent 3000 RPM target is safe for general use.
+### 1. Canonical platform profiles
 
-The write path must:
+The driver should expose one coherent `platform_profile` owner with this map:
 
-- use MBV subcommands `0x61` and `0x62`, never the private `777...` setters or
-  EC command `0x46`;
-- reject zero, arbitrary payloads, and unreviewed target values;
-- serialize both fan channels through one control owner;
-- mark manual state before the first setter and attempt global `0x64` recovery
-  on timeout, telemetry failure, excessive temperature, suspend, reboot,
-  shutdown, removal, or write error;
-- treat reset failure as unrecoverable and retain the recovery path;
-- avoid pretending the native RPM target is PWM duty.
+| Linux-facing profile | Firmware state |
+|---|---|
+| `low-power` | MMC mode 3 / FCMO 2 |
+| `quiet` | VAQM / FCMO 4 |
+| `balanced` | DYTC default / FCMO 0 |
+| `balanced-performance` | MMC mode 2, SUBE 0 / FCMO 1 |
+| `performance` | MMC mode 2, SUBE 1 / FCMO 0x0b |
 
-This remains a constrained opt-in interface because manual mode bypasses the
-identified EC automatic overtemperature and sensor-failure fan escalation.
-WMI/ACPICA calls are also uncancellable, so no software lease can guarantee
-recovery from a kernel hang or blocked firmware call. The validated Stage 09
-actions reduce uncertainty; they do not remove that architectural limitation.
+All five mappings are supported by the kernel profile enum and have direct
+hardware evidence: the three standard modes, Auto Quiet, and the SUBE
+round-trip were exercised. This should extend or coordinate with
+`ideapad_laptop`, not register a second competing profile owner.
+
+### 2. Independent policy overlays
+
+The platform also contains orthogonal policy controls:
+
+- gaming mode;
+- benchmark mode;
+- iEPM and other intelligent modes;
+- BIOS enhanced-performance state;
+- GPU and power-related controls and diagnostics.
+
+These belong outside the canonical profile selector because they represent
+additional policy dimensions. The SUBE enhancement is hardware-validated and
+is used internally to distinguish `balanced-performance` from `performance`.
+Gaming, benchmark, iEPM, and several GPU/power controls are statically mapped
+but still require fixed-action hardware validation before becoming writable.
+Until then they should be read-only diagnostics or omitted.
+
+### 3. Direct hardware controls
+
+The hwmon-facing layer should provide:
+
+- fan RPM targets through MBV `0x61` and `0x62`;
+- driver-tracked manual ownership after `0x61`/`0x62`, with global
+  return-to-automatic through MBV `0x64`;
+- fan tachometers and seven temperature channels;
+- firmware policy and recovery diagnostics.
+
+The hardware proves independent fan targeting, combined targeting, 4400/4600
+RPM operation, global automatic restoration, and the two bounded 3000/4600 RPM
+transactions. The native control unit is RPM, not PWM duty. Because `0x64`
+restores both channels, independent per-fan automatic-mode switches would be
+misleading.
+
+The default production policy must still be conservative: exact DMI/BIOS
+gating, one serialized owner, no writes on probe, a kernel recovery lease,
+global reset on errors and lifecycle transitions, and rejection of zero, raw
+payloads, command `0x46`, private `777...` setters, and unreviewed targets.
+Persistent low targets and arbitrary userspace curves remain opt-in
+experimental behavior until their safety policy is explicitly defined.
+
+Manual mode bypasses the identified EC automatic overtemperature and
+sensor-failure fan escalation. WMI/ACPICA calls are also uncancellable, so no
+software lease can guarantee recovery from a kernel hang or blocked firmware
+call. These limitations constrain the direct-control policy; they do not reduce
+the platform driver to a single maximum-cooling button.
 
 ## Build
 

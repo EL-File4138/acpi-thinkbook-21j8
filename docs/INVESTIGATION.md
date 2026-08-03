@@ -33,13 +33,24 @@ Hardware testing established:
 - both fixed three-second 3000/4600 RPM orientations, with reset attempts queued
   at approximately three seconds and successful `0x64` acknowledgements.
 
-The resulting driver scope is constrained rather than generally writable. A
-first write-enabled driver may expose explicit maximum cooling and global
+The resulting scope is a three-layer platform driver rather than a single
+maximum-cooling control:
+
+1. one canonical platform-profile owner mapping low-power, quiet, balanced,
+   balanced-performance, and performance to the validated DYTC/SUBE states;
+2. separate overlays for gaming, benchmark, iEPM/intelligent modes, enhanced
+   performance, and GPU/power policy;
+3. hwmon RPM targets, driver-tracked manual ownership, global
+   return-to-automatic, temperatures, tachometers, and diagnostics.
+
+The first writable fan milestone may be explicit maximum cooling and global
 return-to-auto with exact DMI/BIOS gating, serialization, telemetry monitoring,
-and a kernel-owned recovery lease. The 3000/4600 composites remain bounded
-experimental transactions, not evidence for a persistent low-target or generic
-fan-curve ABI. Zero, arbitrary targets, PWM emulation, raw commands, and per-fan
-automatic-mode switches remain out of scope.
+and a kernel-owned recovery lease. That milestone is not the full platform
+driver. The 3000/4600 composites remain bounded experimental transactions, not
+evidence for a persistent low-target or arbitrary fan-curve policy. Zero, raw
+commands, PWM emulation, and per-fan automatic-mode switches remain out of
+scope. Gaming, benchmark, iEPM, and GPU/power overlays remain read-only until
+their fixed actions receive hardware validation.
 
 The fundamental limitation remains: manual mode bypasses the identified EC
 automatic thermal and sensor-failure fan escalation, while WMI/ACPICA calls are
