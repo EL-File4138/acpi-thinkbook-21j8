@@ -1623,19 +1623,29 @@ def _load_persistent_run(
 
 def _verify_run_binding(manifest: dict[str, object], state: dict[str, object]) -> None:
     """Verify run is bound to the current machine and run directory."""
-    mfst_binding = manifest.get("binding", {})
-    state_binding = state.get("binding", {})
-    if mfst_binding != state_binding:
-        raise RuntimeError("run binding mismatch — manifest/state divergence")
-    if not mfst_binding:
-        return  # pre-binding run — will bind on next checkpoint
-    stored_boot = state_binding.get("last_boot_id", "")
-    stored_machine = state_binding.get("machine_id", "")
+    manifest_machine = (
+        manifest.get("snapshot", {}).get("dmi", {}).get("product_name", "")
+    )
     cur_machine = _dmi_snapshot()["product_name"]
-    if stored_boot and stored_machine and stored_machine != cur_machine:
-        raise RuntimeError(
-            f"run bound to machine {stored_machine}, current is {cur_machine}"
-        )
+    if not manifest_machine or manifest_machine != cur_machine:
+        raise RuntimeError("manifest machine does not match current machine")
+
+    if "binding" not in state:
+        return  # pre-binding run — will bind on next checkpoint
+
+    state_binding = state["binding"]
+    if not isinstance(state_binding, dict) or set(state_binding) != {
+        "last_boot_id",
+        "machine_id",
+        "updated_at_utc",
+    }:
+        raise RuntimeError("run binding is malformed")
+    if not all(isinstance(value, str) and value for value in state_binding.values()):
+        raise RuntimeError("run binding is incomplete")
+
+    stored_machine = state_binding["machine_id"]
+    if stored_machine != manifest_machine:
+        raise RuntimeError("run binding does not match manifest machine")
 
 
 def _update_run_binding(state: dict[str, object]) -> None:

@@ -2068,6 +2068,114 @@ class TestLifecycleNoDoubleAdvance(unittest.TestCase):
             shutil.rmtree(td, ignore_errors=True)
 
 
+class TestMutableRunBinding(unittest.TestCase):
+    def test_unbound_run_rejects_wrong_current_machine(self):
+        manifest = {
+            "snapshot": {"dmi": {"product_name": "21J8"}},
+        }
+        with (
+            mock.patch.object(
+                vc,
+                "_dmi_snapshot",
+                return_value={"product_name": "other-machine"},
+            ),
+            self.assertRaisesRegex(RuntimeError, "current machine"),
+        ):
+            vc._verify_run_binding(manifest, {})
+
+    def test_checkpoint_binding_is_verified_against_manifest_machine(self):
+        td = _temp_run_dir()
+        try:
+            manifest, state, _auth = _write_full_run(td)
+            for sid in vc.STAGE_ORDER[:6]:
+                state["stages"][sid]["status"] = "passed"
+            state["stages"]["06-interactions"]["status"] = "running"
+            state["cursor"] = {
+                "stage": "06-interactions",
+                "step": 3,
+                "repetition": 0,
+            }
+            with (
+                mock.patch.object(vc, "_boot_id", return_value="boot-a"),
+                mock.patch.object(
+                    vc,
+                    "_dmi_snapshot",
+                    return_value={"product_name": "21J8"},
+                ),
+            ):
+                vc._set_checkpoint(
+                    state,
+                    td,
+                    "ac-disconnect",
+                    "ac-disconnected",
+                    "disconnect",
+                )
+                persisted = json.loads((td / "state.json").read_text(encoding="ascii"))
+                self.assertNotIn("binding", manifest)
+                self.assertEqual(persisted["binding"]["machine_id"], "21J8")
+                vc._verify_run_binding(manifest, persisted)
+        finally:
+            import shutil
+
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_present_empty_checkpoint_binding_is_rejected(self):
+        manifest = {
+            "snapshot": {"dmi": {"product_name": "21J8"}},
+        }
+        with (
+            mock.patch.object(
+                vc,
+                "_dmi_snapshot",
+                return_value={"product_name": "21J8"},
+            ),
+            self.assertRaisesRegex(RuntimeError, "malformed"),
+        ):
+            vc._verify_run_binding(manifest, {"binding": {}})
+
+    def test_incomplete_checkpoint_binding_is_rejected(self):
+        manifest = {
+            "snapshot": {"dmi": {"product_name": "21J8"}},
+        }
+        state = {
+            "binding": {
+                "last_boot_id": "boot-a",
+                "machine_id": "21J8",
+                "updated_at_utc": "",
+            }
+        }
+        with (
+            mock.patch.object(
+                vc,
+                "_dmi_snapshot",
+                return_value={"product_name": "21J8"},
+            ),
+            self.assertRaisesRegex(RuntimeError, "incomplete"),
+        ):
+            vc._verify_run_binding(manifest, state)
+
+    def test_checkpoint_binding_rejects_manifest_machine_divergence(self):
+        manifest = {
+            "snapshot": {"dmi": {"product_name": "21J8"}},
+        }
+        state = {
+            "binding": {
+                "last_boot_id": "boot-a",
+                "machine_id": "other-machine",
+                "updated_at_utc": "2026-08-03T00:00:00+00:00",
+            }
+        }
+        with (
+            mock.patch.object(
+                vc,
+                "_dmi_snapshot",
+                return_value={"product_name": "21J8"},
+            ),
+            self.assertRaisesRegex(RuntimeError, "manifest machine"),
+        ):
+            vc._verify_run_binding(manifest, state)
+
+
 # ── stage09 CSV inclusion and early exit ──────────────────────────────────
 
 
