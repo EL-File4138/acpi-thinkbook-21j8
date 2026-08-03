@@ -765,6 +765,8 @@ MANUAL_PRECONDITION_ACTIONS = BACKEND_CAPABILITIES - {
     "sube_disable",
     "sube_restore",
 }
+MANUAL_READY_MAX_RPM = 3900
+MANUAL_READY_STABLE_SAMPLES = 5
 
 
 def _validate_backend_result(
@@ -1280,8 +1282,9 @@ def _wait_policy(profile: str, policy: dict[str, int], timeout: float = 15.0) ->
     raise RuntimeError("policy did not converge")
 
 
-def _wait_manual_action_ready(timeout: float = 30.0) -> None:
+def _wait_manual_action_ready(timeout: float = 90.0) -> None:
     deadline = time.monotonic() + timeout
+    stable_samples = 0
     while time.monotonic() < deadline:
         try:
             hwmon = _find_hwmon(HW_MON_NAME)
@@ -1291,13 +1294,17 @@ def _wait_manual_action_ready(timeout: float = 30.0) -> None:
             if (
                 _profile_read() == "performance"
                 and _policy_snapshot(hwmon) == EXPECTED_POLICY_PERFORMANCE
-                and all(2000 <= fan <= 4000 for fan in fans)
+                and all(2000 <= fan <= MANUAL_READY_MAX_RPM for fan in fans)
                 and cpu <= 85000
                 and gpu <= 75000
             ):
-                return
+                stable_samples += 1
+                if stable_samples >= MANUAL_READY_STABLE_SAMPLES:
+                    return
+            else:
+                stable_samples = 0
         except (OSError, RuntimeError, ValueError):
-            pass
+            stable_samples = 0
         time.sleep(0.2)
     raise RuntimeError("manual action preconditions did not converge")
 

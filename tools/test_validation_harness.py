@@ -1693,6 +1693,113 @@ class TestManualActionPreconditionWait(unittest.TestCase):
             vc._dispatch_backend_action(Path(raw), state, "auto_reset")
         wait_ready.assert_not_called()
 
+    def test_wait_requires_sustained_rpm_margin(self) -> None:
+        samples = [
+            (3900, 3000),
+            (4000, 3000),
+            (3900, 3000),
+            (3900, 3000),
+            (3900, 3000),
+            (3900, 3000),
+            (3900, 3000),
+        ]
+        sample_index = 0
+
+        def read_sensor(path: Path) -> str:
+            nonlocal sample_index
+            name = path.name
+            fan1, fan2 = samples[min(sample_index, len(samples) - 1)]
+            values = {
+                "fan1_input": fan1,
+                "fan2_input": fan2,
+                "temp1_input": 60000,
+                "temp2_input": 55000,
+            }
+            value = values[name]
+            if name == "temp2_input":
+                sample_index += 1
+            return str(value)
+
+        ticks = iter(i * 0.01 for i in range(1000))
+        with (
+            mock.patch.object(vc, "_find_hwmon", return_value=Path("/hwmon")),
+            mock.patch.object(vc, "_read_ascii", side_effect=read_sensor),
+            mock.patch.object(vc, "_profile_read", return_value="performance"),
+            mock.patch.object(
+                vc,
+                "_policy_snapshot",
+                return_value=vc.EXPECTED_POLICY_PERFORMANCE,
+            ),
+            mock.patch.object(vc.time, "monotonic", side_effect=lambda: next(ticks)),
+            mock.patch.object(vc.time, "sleep"),
+        ):
+            vc._wait_manual_action_ready(timeout=5.0)
+
+        self.assertEqual(sample_index, len(samples))
+        self.assertEqual(vc.MANUAL_READY_MAX_RPM, 3900)
+        self.assertEqual(vc.MANUAL_READY_STABLE_SAMPLES, 5)
+
+    def test_wait_times_out_when_rpm_only_touches_kernel_boundary(self) -> None:
+        ticks = iter(i * 0.25 for i in range(1000))
+
+        def read_sensor(path: Path) -> str:
+            return {
+                "fan1_input": "4000",
+                "fan2_input": "3000",
+                "temp1_input": "60000",
+                "temp2_input": "55000",
+            }[path.name]
+
+        with (
+            mock.patch.object(vc, "_find_hwmon", return_value=Path("/hwmon")),
+            mock.patch.object(vc, "_read_ascii", side_effect=read_sensor),
+            mock.patch.object(vc, "_profile_read", return_value="performance"),
+            mock.patch.object(
+                vc,
+                "_policy_snapshot",
+                return_value=vc.EXPECTED_POLICY_PERFORMANCE,
+            ),
+            mock.patch.object(vc.time, "monotonic", side_effect=lambda: next(ticks)),
+            mock.patch.object(vc.time, "sleep"),
+            self.assertRaisesRegex(RuntimeError, "did not converge"),
+        ):
+            vc._wait_manual_action_ready(timeout=1.0)
+
+    def test_wait_resets_stability_after_sensor_read_failure(self) -> None:
+        loop_index = 0
+
+        def read_sensor(path: Path) -> str:
+            nonlocal loop_index
+            if path.name == "fan1_input" and loop_index == 4:
+                loop_index += 1
+                raise OSError("transient sensor read failure")
+            value = {
+                "fan1_input": "3900",
+                "fan2_input": "3000",
+                "temp1_input": "60000",
+                "temp2_input": "55000",
+            }[path.name]
+            if path.name == "temp2_input":
+                loop_index += 1
+            return value
+
+        ticks = iter(i * 0.01 for i in range(1000))
+        with (
+            mock.patch.object(vc, "_find_hwmon", return_value=Path("/hwmon")),
+            mock.patch.object(vc, "_read_ascii", side_effect=read_sensor),
+            mock.patch.object(vc, "_profile_read", return_value="performance"),
+            mock.patch.object(
+                vc,
+                "_policy_snapshot",
+                return_value=vc.EXPECTED_POLICY_PERFORMANCE,
+            ),
+            mock.patch.object(vc.time, "monotonic", side_effect=lambda: next(ticks)),
+            mock.patch.object(vc.time, "sleep"),
+        ):
+            vc._wait_manual_action_ready(timeout=5.0)
+
+        self.assertEqual(loop_index, 10)
+
 
 class TestWMIGuidBindings(unittest.TestCase):
     def test_guid_constants_match_exact(self):
