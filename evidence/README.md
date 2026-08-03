@@ -12,6 +12,9 @@ in Git. They are evidence, not executable inputs.
 - `method4-4400-test-20260727-213334.csv`: unsafe private-setter experiment that
   latched coordinated manual control and required EC backup-power removal.
 - `method4-4400-stress-20260727-213334.log`: workload log paired with that test.
+- `stage09-development-20260804.csv` and `stage09-development-20260804-results.json`:
+  both fixed 3000/4600 RPM orientations, kernel deadline reset timing, and the
+  isolated high-only S5 cold-boot recovery observation.
 
 The interrupted cooldown capture and obsolete schema-2 validation run are kept
 under `archive/obsolete/` instead.

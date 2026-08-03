@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "machine": {
+    "product": "21J8",
+    "bios": "LRCN52WW",
+    "kernel": "7.1.5-200.fc44.x86_64"
+  },
+  "s5_high_only_recovery": {
+    "pre_poweroff_action": "both_4600_12",
+    "pre_poweroff_fans_rpm": [4600, 4600],
+    "post_boot_before_explicit_reset": {
+      "mode": "idle",
+      "manual_active": false,
+      "possibly_manual": false,
+      "lease_armed": false,
+      "fans_rpm": [2400, 2500],
+      "policy": [11, 1, 11, 2, 1, 2, 10737]
+    },
+    "confirmation_reset": {
+      "ack": 172,
+      "recovery_ack": 172,
+      "final_mode": "idle",
+      "fans_rpm": [2400, 2500]
+    }
+  },
+  "stage09_actions": [
+    {
+      "action": "fan1_3000_fan2_4600_3s",
+      "sequence": 1,
+      "ack": 172,
+      "recovery_state": "low_deadline",
+      "recovery_errno": 0,
+      "recovery_ack": 172,
+      "deadline_armed_ns": 320315227584,
+      "reset_queued_ns": 323315233268,
+      "reset_queue_delay_ns": 3000005684,
+      "reset_call_start_ns": 323315241901,
+      "reset_complete_ns": 323316263504,
+      "post_fans_rpm": [3000, 4600],
+      "final_mode": "idle",
+      "final_manual_active": false,
+      "final_possibly_manual": false
+    },
+    {
+      "action": "fan2_3000_fan1_4600_3s",
+      "sequence": 2,
+      "ack": 172,
+      "recovery_state": "low_deadline",
+      "recovery_errno": 0,
+      "recovery_ack": 172,
+      "deadline_armed_ns": 420091209265,
+      "reset_queued_ns": 423091216183,
+      "reset_queue_delay_ns": 3000006918,
+      "reset_call_start_ns": 423091242949,
+      "reset_complete_ns": 423091925384,
+      "post_fans_rpm": [4600, 3000],
+      "final_mode": "idle",
+      "final_manual_active": false,
+      "final_possibly_manual": false
+    }
+  ],
+  "telemetry": {
+    "path": "stage09-development-20260804.csv",
+    "sha256": "62bc9bb7b402a12bc5077c424b60d5c3aa7fa2262954f5438a6f92af81570d06",
+    "comp1": {
+      "samples": 369,
+      "span_seconds": 40.009,
+      "fan1_range_rpm": [2400, 3100],
+      "fan2_range_rpm": [2500, 4700],
+      "cpu_dts_max_mc": 66000,
+      "gpu_dts_max_mc": 55000
+    },
+    "comp2": {
+      "samples": 368,
+      "span_seconds": 40.008,
+      "fan1_range_rpm": [2200, 4700],
+      "fan2_range_rpm": [2100, 3100],
+      "cpu_dts_max_mc": 65000,
+      "gpu_dts_max_mc": 54000
+    }
+  },
+  "final_state": {
+    "reset_ack": 172,
+    "recovery_ack": 172,
+    "read_only_module_restored": true,
+    "fans_rpm": [2200, 2100],
+    "new_kernel_warnings": false
+  }
+}

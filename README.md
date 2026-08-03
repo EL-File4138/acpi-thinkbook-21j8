@@ -44,16 +44,25 @@ uv run -m unittest tools.test_validation_harness
 The backend and harness readiness blockers are closed for a fresh schema-4 run:
 
 - both exact modules are signed by the enrolled akmods MOK for kernel
-  `7.1.4-204.fc44.x86_64`;
+  `7.1.5-200.fc44.x86_64`;
 - the validation backend passed inert hwmon/status/load/unload testing without
   writing its `action` node;
-- the testbench passes 82 tests and the installed resume package runs under
+- the testbench passes 108 tests and the installed resume package runs under
   isolated Python;
+- stages 00-07 have passed in a continuous run; separate lifecycle testing
+  confirms suspend/reboot recovery and high-only S5 shutdown recovery;
+- both fixed Stage 09 3000/4600 RPM orientations completed with `0xAC` reset
+  acknowledgements and bounded reset-attempt scheduling;
 - the read-only module is restored and remains the normal loaded driver.
 
 No state-changing stage starts without a fresh manifest-bound
 `authorize-full` confirmation. The run still pauses for AC disconnect,
 AC reconnect, and S5 power-on checkpoints.
+
+Use `init-stage08-waived` instead of `init` only when the operator deliberately
+accepts the separately recorded lifecycle evidence and wants a later run to
+execute stages 00-07 and 09 without repeating Stage 08. The waiver is explicit
+in both the manifest and authorization summary.
 
 WMI/ACPICA calls are not cancellable, so a kernel timer can schedule a reset
 attempt by a deadline but cannot guarantee reset completion by it. This is a

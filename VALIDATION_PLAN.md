@@ -74,6 +74,12 @@ target input, EC register, or arbitrary WMI pass-through is exposed.
 | `08-lifecycle` | Persistent state across power changes | Two repetitions: suspend, reboot, S5. Hibernation is excluded because kernel lockdown prohibits it on this machine. Persist dispatch intent before each. Each transition is preceded by both_4600. Systemd resume service handles reboot/S5; suspend resumes the same process after operator wake input | Verified MBV `0x64` after every transition; transient stopped fans are allowed after resume but both tachometers must restart |
 | `09-low-target` | Dangerous — internal kernel deadline | fan1_3000_fan2_4600_3s then fan2_3000_fan1_4600_3s; each internally reset by backend. Validate fan >=2000, companion max, policy stable, reset ack and convergence | In-kernel 2-3s deadline + `0x64` |
 
+When the operator accepts the separately recorded suspend/reboot and isolated
+high-only S5 evidence, initialize the later run with `init-stage08-waived`
+instead of `init`. The authorization summary names the waiver. Stage 08 remains
+pending until the run reaches it, then the harness records the waiver evidence
+before advancing to Stage 09.
+
 Stage `09` uses only the two exact composite actions. No generic lower target
 exists. The kernel enforces a short lease that auto-resets; the backend
 warms up the companion fan before issuing the lower target.

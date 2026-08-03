@@ -1153,6 +1153,10 @@ class TestInstalledServiceFromTempTree(unittest.TestCase):
         source_tools.mkdir(parents=True)
         try:
             source_paths = {
+                "README.md": source / "README.md",
+                "Makefile": source / "Makefile",
+                "thinkbook_wmi_fan.c": source / "thinkbook_wmi_fan.c",
+                "thinkbook_validation.c": source / "thinkbook_validation.c",
                 "tools/validation_harness.py": source_tools / "validation_harness.py",
                 "tools/validation_core.py": source_tools / "validation_core.py",
                 "tools/capture_auto_reset.py": source_tools / "capture_auto_reset.py",
@@ -1165,6 +1169,16 @@ class TestInstalledServiceFromTempTree(unittest.TestCase):
             shutil.copy2(vc.CORE_PATH, source_paths["tools/validation_core.py"])
             shutil.copy2(vc.CAPTURE_PATH, source_paths["tools/capture_auto_reset.py"])
             shutil.copy2(vc.INIT_PATH, source_paths["tools/__init__.py"])
+            shutil.copy2(vc.PROJECT / "README.md", source_paths["README.md"])
+            shutil.copy2(vc.PROJECT / "Makefile", source_paths["Makefile"])
+            shutil.copy2(
+                vc.PROJECT / "thinkbook_wmi_fan.c",
+                source_paths["thinkbook_wmi_fan.c"],
+            )
+            shutil.copy2(
+                vc.PROJECT / "thinkbook_validation.c",
+                source_paths["thinkbook_validation.c"],
+            )
             shutil.copy2(
                 vc.PROJECT / "VALIDATION_PLAN.md", source_paths["VALIDATION_PLAN.md"]
             )
@@ -1245,6 +1259,26 @@ class TestInstalledServiceFromTempTree(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("00-provenance", result.stdout)
             self.assertIn("09-low-target", result.stdout)
+
+            audit = subprocess.run(
+                [
+                    "/usr/bin/python3",
+                    "-I",
+                    "-c",
+                    (
+                        "import json,sys;sys.path.insert(0,'.');"
+                        "from tools import validation_core as v;"
+                        "print(json.dumps(v._artifact_hashes(),sort_keys=True))"
+                    ),
+                ],
+                cwd=installed,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            self.assertEqual(audit.returncode, 0, audit.stderr)
+            self.assertEqual(json.loads(audit.stdout), expected_hashes)
         finally:
             shutil.rmtree(td, ignore_errors=True)
 
@@ -2376,6 +2410,79 @@ class TestLateDevelopmentInitialization(unittest.TestCase):
             vc._validate_state_fully(td, state)
         finally:
             shutil.rmtree(td, ignore_errors=True)
+
+
+class TestStage08WaiverInitialization(unittest.TestCase):
+    def test_full_run_reaches_stage08_then_records_waiver(self):
+        td = _temp_run_dir()
+        shutil.rmtree(td)
+        try:
+            with (
+                mock.patch.object(
+                    vc, "_resolve_run_dir", side_effect=lambda path: path
+                ),
+                mock.patch.object(vc, "_validate_run_dir_owner"),
+                mock.patch.object(vc, "_machine_snapshot", return_value={"dmi": {}}),
+                mock.patch.object(vc, "_verify_dmi_bios"),
+                mock.patch.object(vc, "_artifact_hashes", return_value={}),
+                mock.patch.object(vc, "BACKEND_MODULE", td / "missing.ko"),
+                mock.patch.object(vc, "BACKEND_SOURCE", td / "missing.c"),
+            ):
+                vc._do_init_stage08_waived(td)
+
+            manifest = json.loads((td / "manifest.json").read_text(encoding="ascii"))
+            state = json.loads((td / "state.json").read_text(encoding="ascii"))
+            self.assertEqual(manifest["waived_stages"], ["08-lifecycle"])
+            self.assertEqual(state["cursor"]["stage"], "00-provenance")
+            self.assertEqual(state["stages"]["08-lifecycle"]["status"], "pending")
+
+            with mock.patch.object(vc, "_artifact_hashes", return_value={}):
+                authorization = vc._build_authorization(manifest, state)
+            self.assertEqual(authorization["waived_stages"], ["08-lifecycle"])
+            self.assertEqual(authorization["lifecycle_plan"], [])
+            vc._write_json_durable(td / "authorization.json", authorization)
+
+            waiver_path = td / manifest["stage08_waiver_evidence"]
+            waiver_evidence = vc._make_evidence(waiver_path, setup_evidence=True)
+            for stage_id in vc.STAGE_ORDER[:8]:
+                state["stages"][stage_id] = {
+                    "status": "passed",
+                    "evidence": [waiver_evidence],
+                }
+            state["cursor"] = {"stage": "08-lifecycle", "step": 0, "repetition": 0}
+            state["overall"] = "running"
+            vc._stage08_lifecycle(td, state, dry=False)
+            self.assertEqual(state["stages"]["08-lifecycle"]["status"], "passed")
+            self.assertTrue(state["stages"]["08-lifecycle"]["operator_waived"])
+            self.assertEqual(state["cursor"]["stage"], "09-low-target")
+            vc._validate_state_fully(td, state)
+        finally:
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_rejects_unsupported_or_malformed_waiver_sets(self):
+        for waived in (
+            ["09-low-target"],
+            ["08-lifecycle", "09-low-target"],
+            "08-lifecycle",
+            [8],
+        ):
+            with (
+                self.subTest(waived=waived),
+                self.assertRaisesRegex(RuntimeError, "waived_stages"),
+            ):
+                vc._validated_waived_stages({"waived_stages": waived})
+
+    def test_late_development_requires_exact_00_through_07_waiver(self):
+        manifest = {
+            "development_start_stage": "08-lifecycle",
+            "waived_stages": list(vc.STAGE_ORDER[:8]),
+        }
+        self.assertEqual(
+            vc._validated_waived_stages(manifest), list(vc.STAGE_ORDER[:8])
+        )
+        manifest["waived_stages"] = list(vc.STAGE_ORDER[:7])
+        with self.assertRaisesRegex(RuntimeError, "late-development"):
+            vc._validated_waived_stages(manifest)
 
     def test_wait_rejects_unrecovered_immediately(self):
         status = {

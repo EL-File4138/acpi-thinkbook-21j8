@@ -1710,9 +1710,24 @@ def _update_run_binding(state: dict[str, object]) -> None:
     }
 
 
+def _validated_waived_stages(manifest: dict[str, object]) -> list[str]:
+    waived = manifest.get("waived_stages", [])
+    if not isinstance(waived, list) or not all(
+        isinstance(item, str) for item in waived
+    ):
+        raise RuntimeError("waived_stages is malformed")
+    if manifest.get("development_start_stage") == "08-lifecycle":
+        if waived != list(STAGE_ORDER[:8]):
+            raise RuntimeError("late-development waived_stages changed")
+    elif waived not in ([], ["08-lifecycle"]):
+        raise RuntimeError("unsupported waived_stages")
+    return waived
+
+
 def _scope_summary(manifest: dict[str, object], state: dict[str, object]) -> str:
     artifacts = _artifact_hashes()
     dmi = manifest["snapshot"]["dmi"]
+    waived_stages = _validated_waived_stages(manifest)
     lines = [
         f"Run ID              : {state['run_id']}",
         f"Schema              : {SCHEMA}",
@@ -1732,6 +1747,14 @@ def _scope_summary(manifest: dict[str, object], state: dict[str, object]) -> str
                 "Executable stages   : 08-lifecycle and 09-low-target only",
             ]
         )
+    if "08-lifecycle" in waived_stages:
+        lines.extend(
+            [
+                "Run mode            : operator-approved Stage 08 waiver",
+                "Waived stage        : 08-lifecycle",
+                f"Waiver reason       : {manifest.get('stage08_waiver_reason', '')}",
+            ]
+        )
     lines.extend(["", "Capabilities (15):"])
     for c in sorted(BACKEND_CAPABILITIES):
         lines.append(f"  {c}")
@@ -1740,8 +1763,13 @@ def _scope_summary(manifest: dict[str, object], state: dict[str, object]) -> str
     lines.append(f"  {LOW_ACTION_SEMANTICS}")
     lines.append("")
     lines.append("Lifecycle plan:")
-    for la, lp, oc in LIFECYCLE_PLAN:
-        lines.append(f"  {la} ({lp}) {'[checkpoint]' if oc else ''}")
+    if "08-lifecycle" in waived_stages:
+        lines.append(
+            "  waived by operator using separately recorded lifecycle evidence"
+        )
+    else:
+        for la, lp, oc in LIFECYCLE_PLAN:
+            lines.append(f"  {la} ({lp}) {'[checkpoint]' if oc else ''}")
     lines.append("")
     lines.append("Artifact hashes:")
     for k in sorted(artifacts):
@@ -1756,6 +1784,15 @@ def _scope_summary(manifest: dict[str, object], state: dict[str, object]) -> str
 def _build_authorization(
     manifest: dict[str, object], state: dict[str, object]
 ) -> dict[str, object]:
+    waived_stages = _validated_waived_stages(manifest)
+    lifecycle_plan = (
+        []
+        if "08-lifecycle" in waived_stages
+        else [
+            {"action": la, "prefix": lp, "operator_checkpoint": oc}
+            for la, lp, oc in LIFECYCLE_PLAN
+        ]
+    )
     return {
         "schema": SCHEMA,
         "timestamp_utc": _now_iso(),
@@ -1766,10 +1803,8 @@ def _build_authorization(
         "capabilities": sorted(BACKEND_CAPABILITIES),
         "artifacts_sha256": _artifact_hashes(),
         "low_action_semantics": LOW_ACTION_SEMANTICS,
-        "lifecycle_plan": [
-            {"action": la, "prefix": lp, "operator_checkpoint": oc}
-            for la, lp, oc in LIFECYCLE_PLAN
-        ],
+        "waived_stages": waived_stages,
+        "lifecycle_plan": lifecycle_plan,
     }
 
 
@@ -1789,6 +1824,7 @@ def _verify_authorization(run_dir: Path) -> None:
         "capabilities",
         "artifacts_sha256",
         "low_action_semantics",
+        "waived_stages",
         "lifecycle_plan",
     ):
         if field not in authorization:
@@ -1807,10 +1843,17 @@ def _verify_authorization(run_dir: Path) -> None:
         raise RuntimeError("capabilities set changed")
     if authorization.get("low_action_semantics", "") != LOW_ACTION_SEMANTICS:
         raise RuntimeError("low_action_semantics changed")
-    expected_plan = [
-        {"action": la, "prefix": lp, "operator_checkpoint": oc}
-        for la, lp, oc in LIFECYCLE_PLAN
-    ]
+    expected_waived = _validated_waived_stages(manifest)
+    if authorization.get("waived_stages", []) != expected_waived:
+        raise RuntimeError("waived_stages changed")
+    expected_plan = (
+        []
+        if "08-lifecycle" in expected_waived
+        else [
+            {"action": la, "prefix": lp, "operator_checkpoint": oc}
+            for la, lp, oc in LIFECYCLE_PLAN
+        ]
+    )
     if authorization.get("lifecycle_plan", []) != expected_plan:
         raise RuntimeError("lifecycle_plan changed")
     if _backend_available() and _backend_capabilities() != BACKEND_CAPABILITIES:
@@ -2555,6 +2598,26 @@ def _lifecycle_phase_expectations(
 
 
 def _stage08_lifecycle(run_dir: Path, state: dict[str, object], dry: bool) -> None:
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="ascii"))
+    if "08-lifecycle" in _validated_waived_stages(manifest):
+        waiver_name = manifest.get("stage08_waiver_evidence", "")
+        waiver_path = run_dir / waiver_name
+        if (
+            not waiver_name
+            or waiver_path.parent != run_dir
+            or not waiver_path.is_file()
+        ):
+            raise RuntimeError("Stage 08 waiver evidence is missing")
+        state["stages"]["08-lifecycle"] = {
+            "status": "passed",
+            "evidence": [_make_evidence(waiver_path, operator_waived=True)],
+            "operator_waived": True,
+        }
+        _clear_stage_context(state)
+        _set_cursor(state, "09-low-target", 0)
+        _save_state(run_dir, state)
+        return
+
     ctx = state.setdefault("stage_context", {})
     step = state["cursor"].get("step", 0)
     rep = state["cursor"].get("repetition", 0)
@@ -3189,6 +3252,38 @@ def _do_init_late_development(run_dir: Path) -> None:
     print(f"initialized non-compliant late-stage development run {run_dir}")
 
 
+def _do_init_stage08_waived(run_dir: Path) -> None:
+    """Create a full run that records and applies an operator Stage 08 waiver."""
+    _do_init(run_dir)
+    run_dir = _resolve_run_dir(run_dir)
+    with locked_run(run_dir):
+        manifest = json.loads((run_dir / "manifest.json").read_text(encoding="ascii"))
+        state = json.loads((run_dir / "state.json").read_text(encoding="ascii"))
+        waiver_name = "stage08-lifecycle-waiver.json"
+        reason = (
+            "Lifecycle behavior validated separately: suspend/reboot automatic recovery "
+            "and isolated high-only S5 shutdown recovery"
+        )
+        manifest["waived_stages"] = ["08-lifecycle"]
+        manifest["stage08_waiver_evidence"] = waiver_name
+        manifest["stage08_waiver_reason"] = reason
+        state["manifest_digest"] = _manifest_digest(manifest)
+        _write_json_durable(
+            run_dir / waiver_name,
+            {
+                "schema": SCHEMA,
+                "run_id": state["run_id"],
+                "operator_waived": True,
+                "waived_stage": "08-lifecycle",
+                "reason": reason,
+                "created_at_utc": _now_iso(),
+            },
+        )
+        _write_json_durable(run_dir / "manifest.json", manifest)
+        _save_state(run_dir, state)
+    print(f"initialized full run with Stage 08 waiver {run_dir}")
+
+
 def _do_status(run_dir: Path) -> None:
     run_dir = _resolve_run_dir(run_dir)
     with locked_run(run_dir):
@@ -3247,6 +3342,16 @@ def _install_copies(digest: str, expected_hashes: dict[str, str]) -> Path:
     tools_dest = dest / "tools"
     _run_priv(["/usr/bin/mkdir", "-p", str(tools_dest)])
     name_to_entry: dict[Path, tuple[Path, str]] = {
+        Path("README.md"): (PROJECT / "README.md", "README.md"),
+        Path("Makefile"): (PROJECT / "Makefile", "Makefile"),
+        Path("thinkbook_wmi_fan.c"): (
+            PROJECT / "thinkbook_wmi_fan.c",
+            "thinkbook_wmi_fan.c",
+        ),
+        Path("thinkbook_validation.c"): (
+            PROJECT / "thinkbook_validation.c",
+            "thinkbook_validation.c",
+        ),
         Path("tools/validation_harness.py"): (
             HARNESS_PATH,
             "tools/validation_harness.py",
