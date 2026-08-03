@@ -13,8 +13,10 @@ Machine-specific Linux reverse engineering and validation for Lenovo product
 - `tools/capture_auto_reset.py`: telemetry collector.
 - `tools/test_validation_harness.py`: testbench tests.
 - `VALIDATION_PLAN.md`: authorized workflow and safety contract.
+- `DRIVER_PLAN.md`: production driver architecture, delivery phases, and
+  remaining evidence gates.
 - `docs/INVESTIGATION.md`: detailed historical investigation narrative.
-- `evidence/`: curated hardware traces and completed read-only runs.
+- `evidence/README.md`: pointer to archived raw experiments and distilled facts.
 - `ARCHIVE_INDEX.md`: location and status of archived raw investigation data.
 
 ## Driver scope conclusion

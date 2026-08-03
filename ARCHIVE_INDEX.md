@@ -14,6 +14,10 @@ hundreds of megabytes larger.
   targeted decompilation exports.
 - `archive/investigation/analysis-tools/`: Ghidra project/scripts, UEFIExtract,
   and the one-off curve decoder.
+- `archive/investigation/hardware-experiments/`: raw CSV, kernel-log, workload,
+  and structured-result outputs from the completed hardware experiments. Their
+  durable conclusions and SHA-256 hashes are consolidated in
+  `docs/INVESTIGATION.md`.
 
 ## Obsolete branches
 

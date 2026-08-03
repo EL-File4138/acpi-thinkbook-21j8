@@ -1,8 +1,0 @@
-7月 28 01:36:55 matrew-files-workstation kernel: authorized MBV manual test action 1: pre fans 3100/3000 RPM, CPU/GPU 62000/53000 mC
-7月 28 01:36:59 matrew-files-workstation kernel: authorized MBV manual test action 1: ack 0xac in 1337 us, 3s fan ranges 3000-4500/3000-3000 RPM, post 4400/3000 RPM
-7月 28 01:38:45 matrew-files-workstation kernel: authorized MBV manual test action 3: pre fans 4400/3000 RPM, CPU/GPU 68000/54000 mC
-7月 28 01:38:48 matrew-files-workstation kernel: authorized MBV manual test action 3: ack 0xac in 718 us, 3s fan ranges 4300-4400/2800-3000 RPM, post 4300/2800 RPM
-7月 28 01:42:16 matrew-files-workstation kernel: authorized MBV manual test action 2: pre fans 3400/3300 RPM, CPU/GPU 64000/55000 mC
-7月 28 01:42:19 matrew-files-workstation kernel: authorized MBV manual test action 2: ack 0xac in 766 us, 3s fan ranges 3200-3400/3300-4500 RPM, post 3200/4400 RPM
-7月 28 01:44:06 matrew-files-workstation kernel: authorized MBV manual test action 3: pre fans 3500/4400 RPM, CPU/GPU 67000/53000 mC
-7月 28 01:44:09 matrew-files-workstation kernel: authorized MBV manual test action 3: ack 0xac in 1189 us, 3s fan ranges 3500-3500/4200-4400 RPM, post 3500/4200 RPM

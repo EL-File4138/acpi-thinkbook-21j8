@@ -1,9 +1,10 @@
 # Lenovo ThinkBook 16p Gen 4 ACPI fan interface
 
 > Historical investigation narrative. Paths below describe the original flat
-> workspace. Raw ACPI, vendor firmware, and generated analysis now live under
-> `archive/investigation/`; curated hardware traces live under `evidence/`.
-> See `ARCHIVE_INDEX.md` for the current mapping.
+> workspace. Raw ACPI, vendor firmware, generated analysis, and completed raw
+> hardware traces now live under `archive/investigation/`. The active
+> `evidence/README.md` points to the distilled facts and archive. See
+> `ARCHIVE_INDEX.md` for the current mapping.
 
 Machine examined:
 
@@ -56,6 +57,39 @@ The fundamental limitation remains: manual mode bypasses the identified EC
 automatic thermal and sensor-failure fan escalation, while WMI/ACPICA calls are
 uncancellable. No software-only driver can guarantee recovery from a kernel
 hang, failed boot, or permanently blocked firmware call.
+
+## Distilled hardware experiment facts
+
+Raw outputs are preserved under
+`archive/investigation/hardware-experiments/`. The following facts are the
+durable results used by `DRIVER_PLAN.md`.
+
+| Experiment | Proven fact | Archived artifact and SHA-256 |
+|---|---|---|
+| Controlled automatic load/cooldown | A 16-worker CPU load raised automatic fan speed from 2600/2700 to 3800/3900 RPM during the 90-second load. Firmware continued ramping after load removal and reached 4400/4400 about 45 seconds later before a slow, stepped cooldown. This confirms substantial automatic debounce, hysteresis, and delayed output ramping. | `cooldown-performance-full-load-20260727-211425.csv` — `609bb2f25138bdafda1acae5a606c4440fc501e4137f7897234636578e1c96b7` |
+| MBV reset while already automatic | Three MBV `0x64` calls returned `0xAC` in 622, 725, and 569 microseconds. No immediate RPM or policy transition occurred. The call is idempotent in automatic mode. | `auto-reset-0x64-test-20260728-004653.csv` — `d07ad505fb90a7206828c700b78f1001d759576de981f5e9fb35f2fa83a2564c`; `auto-reset-0x64-test-20260728-004653.kernel.log` — `303fdc15f485d7dd14d8ebb8f909df83856ac5a20e7f3f94914e1178e83821e0` |
+| Independent MBV fan targeting | MBV `0x61` targets fan 1 and `0x62` targets fan 2. At 4400 RPM, each channel changed independently, used the normal periodic controller, and returned to automatic behavior after global `0x64`. | `manual-mbv-fan-test-20260728-013531.csv` — `f4aa273852a89e278debafd2d1677f7aac9af001cd0e6c077f66627d76e43153`; `manual-mbv-fan-test-20260728-013531.kernel.log` — `967310e00906be760b15754f3fccab287313339e6a72b590c8bcb0b7cc3bedba` |
+| Unsafe private setter | One private method-4/command-`0x46` write caused a sharp transient slowdown, then latched coordinated manual control. DYTC reset and S5 did not clear it; EC backup-power removal was required. The private `777...` setters and command `0x46` must never be exposed. | `method4-4400-test-20260727-213334.csv` — `f90cfcd64c3fd88a51148d3a8619179293374bb5179555c3c26be88a6c59b0cc`; `method4-4400-stress-20260727-213334.log` — `1ae2da75b0e877ae5163bbbb8a1ebd5cb0fe77ed68115ec208283b9a685c53ec` |
+| Fixed bounded low-target transactions | Both exact composites, fan1=3000/fan2=4600 and fan1=4600/fan2=3000, completed with setter and recovery ACK `0xAC`. Reset was queued about 3.000006 seconds after the low deadline was armed; both actions ended idle with no manual or lease state. Temperatures remained low. | `stage09-development-20260804.csv` — `62bc9bb7b402a12bc5077c424b60d5c3aa7fa2262954f5438a6f92af81570d06`; `stage09-development-20260804-results.json` — `02ec571b9ae015e193b1887836c73a9972159bf6f4345146ee78c4c4620976bf` |
+| Orderly S5 high-only recovery | The machine powered off while both MBV fans were fixed at 4600 RPM. On cold boot, before an explicit reset, backend telemetry reported automatic/idle state, no leases, 2400/2500 RPM, and the exact enhanced-performance policy. This proves the complete orderly S5 path returned automatic control; the observation does not isolate whether the kernel shutdown callback or another orderly firmware transition was causal. | Recorded in `stage09-development-20260804-results.json` above. |
+
+Additional validated facts without separate retained raw files:
+
+- Linux standard low-power, balanced, and performance transitions produce the
+  expected DYTC/FCMO states.
+- Auto Quiet produces VAQM/FCMO 4 and returns cleanly through balanced.
+- The runtime SUBE round-trip distinguishes MMC mode 2 with FCMO 1 from MMC
+  mode 2 with FCMO 0x0b. The validation write proves behavior, not an
+  upstream-safe production setter.
+- High-only 4600 RPM targeting works independently, in both orders, and
+  idempotently; profile and AC transitions do not prevent global reset.
+- Recovery-path injections and orderly suspend/reboot behavior returned to
+  automatic state. They do not prove recovery from panic, hard lockup, abrupt
+  power loss, failed boot, or a permanently blocked WMI call.
+
+These experiments do **not** establish safe arbitrary RPM ranges, persistent
+sub-maximum targets, zero/fan-off behavior, per-fan automatic mode, a hardware
+watchdog, or compatibility beyond product 21J8 and BIOS LRCN52WW.
 
 ## Artifacts
 
@@ -231,7 +265,8 @@ control registers. The only direct setter invocation was the bounded method-4
 test documented below; its unsafe result is why methods 4 and 6 must not be
 exposed or repeated.
 
-The only currently validated control is Lenovo's standard platform profile:
+At this stage of the investigation, the only live-validated control was
+Lenovo's standard platform profile:
 
 ```text
 /sys/firmware/acpi/platform_profile
@@ -292,7 +327,9 @@ byte `SUBE`: when MMC mode 2 is selected, `SUBE=0` produces `FCMO=1`, while
 "maximum performance" selector observed in BIOS. It is an additional BIOS
 gate layered on the same DYTC performance selection, not a second Linux
 platform-profile interface. Linux currently exposes no supported control for
-`SUBE`; changing it should remain a BIOS setup operation.
+`SUBE`. The later validation backend proved the runtime state transition, but
+did so through an exact physical-memory test mechanism that is not suitable for
+production. A firmware-supported setter remains a driver-plan blocker.
 
 The combined read-only driver confirmed the current BIOS setting and standard
 profile transitions directly:
@@ -508,28 +545,23 @@ manual-mbv-fan-test-20260728-013531.kernel.log
   SHA256 967310e00906be760b15754f3fccab287313339e6a72b590c8bcb0b7cc3bedba
 ```
 
-### Staged manual-control target
+### Manual-control conclusions
 
-Manual control remains a project target, but it must use the MBV interface and
-must not expose the unsafe command-`0x46` setters. The implementation sequence
-is:
+Manual control must use the MBV interface and must never expose the private
+command-`0x46` setters. Hardware validation established:
 
-1. Completed: MBV subcommand `0x64` is idempotent while already automatic. It
-   returned `0xac` three times without changing profile fields or producing an
-   immediate fan-speed transition.
-2. Completed: `0x61` and `0x62` independently select fan 1 and fan 2. Each was
-   validated only at 4400 RPM and followed by a successful `0x64` reset.
-3. Completed: both MBV targets ramp through the periodic controller without the
-   sharp low-RPM transition produced by command `0x46`.
-4. Before exposing userspace control, add a kernel-owned lease that attempts and
-   verifies a `0x64` reset on timeout, sensor failure, excessive temperature,
-   tachometer failure, suspend, hibernate, reboot, shutdown, driver removal, or
-   WMI error. A reset transport failure is unrecoverable in software.
-5. At this stage, production control remained disabled pending DMI/BIOS-gated
-   target, lease, and lifecycle validation. Later testing completed the fixed
-   maximum-cooling and bounded 3000/4600 cases, producing the constrained scope
-   in the current conclusion. It did not justify a generic persistent target
-   range.
+1. MBV subcommand `0x64` is idempotent while already automatic and clears active
+   targets set through `0x61` or `0x62`.
+2. `0x61` and `0x62` independently select fan 1 and fan 2. Independent and
+   combined 4400/4600 RPM operation is proven.
+3. MBV targets ramp through the periodic controller without the sharp transient
+   slowdown produced by command `0x46`.
+4. A kernel-owned lease and centralized `0x64` recovery path were exercised for
+   timeout, telemetry, lifecycle, AC/profile interaction, and bounded low-target
+   conditions.
+5. Both fixed 3000/4600 orientations completed under a three-second low-target
+   deadline, but this does not justify persistent lower targets or an arbitrary
+   fan-curve range.
 
 The global nature of `0x64` means per-fan automatic-mode switches would be
 misleading: restoring either channel restores both. A native RPM-target ABI is
@@ -770,12 +802,12 @@ LRCN45WW, LRCN51WW, and LRCN52WW EC images. The clear routine has no internal
 firmware callers; it is reached only through host subcommand `0x64`. This
 explains why DYTC reset and S5 did not clear the manually latched state.
 
-This is a code-proven reset candidate, not yet a live-validated operation. It
-is materially safer than another direct-RPM call because it clears override
-flags without programming a replacement target or PWM value, and it should be
-idempotent while automatic control is already active. It still changes EC
-state and must not be invoked without explicit authorization and continuous
-fan/temperature monitoring.
+At this point in the reverse engineering this was a code-proven reset candidate.
+The later hardware experiments live-validated it while already automatic and
+after active fan 1, fan 2, combined 4600, and bounded 3000/4600 targets. It
+clears override flags without programming a replacement target or PWM value.
+It remains a state-changing operation whose transport can fail or block, so the
+production driver must retain explicit recovery state and monitoring.
 
 ## Lenovo Windows driver analysis
 

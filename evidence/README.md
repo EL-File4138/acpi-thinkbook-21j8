@@ -1,20 +1,18 @@
-# Curated hardware evidence
+# Hardware evidence index
 
-These traces support the current machine-specific conclusions and are retained
-in Git. They are evidence, not executable inputs.
+Raw completed experiment outputs are archived under
+`archive/investigation/hardware-experiments/` and intentionally excluded from
+Git. They are retained for forensic reproduction, not used as active testbench
+inputs.
 
-- `auto-reset-0x64-test-20260728-004653.*`: three idempotent MBV global-reset
-  trials while automatic control was already active.
-- `manual-mbv-fan-test-20260728-013531.*`: bounded 4400 RPM fan1/fan2 identity
-  tests and verified MBV global reset.
-- `cooldown-performance-full-load-20260727-211425.csv`: controlled automatic
-  ramp and cooldown behavior under full CPU load.
-- `method4-4400-test-20260727-213334.csv`: unsafe private-setter experiment that
-  latched coordinated manual control and required EC backup-power removal.
-- `method4-4400-stress-20260727-213334.log`: workload log paired with that test.
-- `stage09-development-20260804.csv` and `stage09-development-20260804-results.json`:
-  both fixed 3000/4600 RPM orientations, kernel deadline reset timing, and the
-  isolated high-only S5 cold-boot recovery observation.
+The archive is a local project companion, not retrievable from a fresh Git
+checkout. Before an upstream submission relies on these experiments, publish
+the raw files as immutable release artifacts or Git LFS objects and retain the
+same documented hashes.
 
-The interrupted cooldown capture and obsolete schema-2 validation run are kept
-under `archive/obsolete/` instead.
+The authoritative distilled findings, limitations, archive paths, and SHA-256
+hashes are maintained in `docs/INVESTIGATION.md` under **Distilled hardware
+experiment facts**. `DRIVER_PLAN.md` converts those facts into production-driver
+requirements and remaining validation work.
+
+Interrupted or superseded runs remain under `archive/obsolete/`.
