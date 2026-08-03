@@ -1635,6 +1635,65 @@ class TestStage04SubeIntermediatePolicy(unittest.TestCase):
         self.assertIn('_wait_policy("balanced", SUBE0_BALANCED_POLICY)', source)
 
 
+class TestManualActionPreconditionWait(unittest.TestCase):
+    def test_only_manual_actions_require_mechanical_convergence(self) -> None:
+        self.assertIn("fan1_4600", vc.MANUAL_PRECONDITION_ACTIONS)
+        self.assertIn("fan2_4600", vc.MANUAL_PRECONDITION_ACTIONS)
+        self.assertIn("fan1_3000_fan2_4600_3s", vc.MANUAL_PRECONDITION_ACTIONS)
+        self.assertIn("lease_expire_test", vc.MANUAL_PRECONDITION_ACTIONS)
+        self.assertNotIn("auto_reset", vc.MANUAL_PRECONDITION_ACTIONS)
+        self.assertNotIn("quiet_enable", vc.MANUAL_PRECONDITION_ACTIONS)
+        self.assertNotIn("sube_restore", vc.MANUAL_PRECONDITION_ACTIONS)
+
+    def test_real_manual_action_aborts_before_dispatch_when_not_ready(self) -> None:
+        state = {"cursor": {"stage": "05-max-fans", "step": 1, "repetition": 0}}
+        with (
+            tempfile.TemporaryDirectory() as raw,
+            mock.patch.object(vc, "_FAKE_BACKEND", None),
+            mock.patch.object(vc, "_backend_available", return_value=True),
+            mock.patch.object(
+                vc,
+                "_wait_manual_action_ready",
+                side_effect=RuntimeError("not converged"),
+            ) as wait_ready,
+            mock.patch.object(vc, "_backend_action_raw") as action_raw,
+            self.assertRaisesRegex(RuntimeError, "not converged"),
+        ):
+            vc._dispatch_backend_action(Path(raw), state, "fan2_4600")
+        wait_ready.assert_called_once_with()
+        action_raw.assert_not_called()
+
+    def test_fake_backend_bypasses_hardware_convergence_wait(self) -> None:
+        state = {"cursor": {"stage": "05-max-fans", "step": 1, "repetition": 0}}
+        with (
+            tempfile.TemporaryDirectory() as raw,
+            mock.patch.object(vc, "_FAKE_BACKEND", {}),
+            mock.patch.object(vc, "_backend_available", return_value=True),
+            mock.patch.object(vc, "_wait_manual_action_ready") as wait_ready,
+            mock.patch.object(
+                vc, "_backend_capabilities", side_effect=RuntimeError("stop")
+            ),
+            self.assertRaisesRegex(RuntimeError, "stop"),
+        ):
+            vc._dispatch_backend_action(Path(raw), state, "fan2_4600")
+        wait_ready.assert_not_called()
+
+    def test_nonmanual_action_bypasses_convergence_wait(self) -> None:
+        state = {"cursor": {"stage": "05-max-fans", "step": 2, "repetition": 0}}
+        with (
+            tempfile.TemporaryDirectory() as raw,
+            mock.patch.object(vc, "_FAKE_BACKEND", None),
+            mock.patch.object(vc, "_backend_available", return_value=True),
+            mock.patch.object(vc, "_wait_manual_action_ready") as wait_ready,
+            mock.patch.object(
+                vc, "_backend_capabilities", side_effect=RuntimeError("stop")
+            ),
+            self.assertRaisesRegex(RuntimeError, "stop"),
+        ):
+            vc._dispatch_backend_action(Path(raw), state, "auto_reset")
+        wait_ready.assert_not_called()
+
+
 class TestWMIGuidBindings(unittest.TestCase):
     def test_guid_constants_match_exact(self):
         self.assertIn("777B54E3-DDDC-4B2C-8B88-68A26A8835D0", vc._WMI_GUID_BINDINGS)

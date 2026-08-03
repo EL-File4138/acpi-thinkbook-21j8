@@ -758,6 +758,14 @@ AUTO_RESET_ACK_ACTIONS: frozenset[str] = frozenset(
     ]
 )
 
+MANUAL_PRECONDITION_ACTIONS = BACKEND_CAPABILITIES - {
+    "auto_reset",
+    "quiet_enable",
+    "quiet_disable",
+    "sube_disable",
+    "sube_restore",
+}
+
 
 def _validate_backend_result(
     action: str,
@@ -842,6 +850,8 @@ def _dispatch_backend_action(
         raise RuntimeError("re-dispatch attempted on already-completed operation")
     if not _backend_available():
         raise RuntimeError("backend not loaded")
+    if _FAKE_BACKEND is None and action in MANUAL_PRECONDITION_ACTIONS:
+        _wait_manual_action_ready()
     caps = _backend_capabilities()
     if action not in caps:
         raise RuntimeError(f"action {action!r} not in capabilities")
@@ -1268,6 +1278,28 @@ def _wait_policy(profile: str, policy: dict[str, int], timeout: float = 15.0) ->
             return
         time.sleep(0.15)
     raise RuntimeError("policy did not converge")
+
+
+def _wait_manual_action_ready(timeout: float = 30.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            hwmon = _find_hwmon(HW_MON_NAME)
+            fans = [int(_read_ascii(hwmon / f"fan{i}_input")) for i in (1, 2)]
+            cpu = int(_read_ascii(hwmon / "temp1_input"))
+            gpu = int(_read_ascii(hwmon / "temp2_input"))
+            if (
+                _profile_read() == "performance"
+                and _policy_snapshot(hwmon) == EXPECTED_POLICY_PERFORMANCE
+                and all(2000 <= fan <= 4000 for fan in fans)
+                and cpu <= 85000
+                and gpu <= 75000
+            ):
+                return
+        except (OSError, RuntimeError, ValueError):
+            pass
+        time.sleep(0.2)
+    raise RuntimeError("manual action preconditions did not converge")
 
 
 def _restore_performance() -> None:
