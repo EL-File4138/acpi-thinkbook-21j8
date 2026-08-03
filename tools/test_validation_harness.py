@@ -1610,6 +1610,16 @@ class TestLockdownCompatibleBackendPath(unittest.TestCase):
         self.assertIn(
             "acpi_evaluate_integer(NULL, THINKBOOK_DYTC_PATH, &args, res)", source
         )
+        self.assertRegex(
+            source,
+            r"union acpi_object arg = \{\s*"
+            r"\.integer = \{\s*"
+            r"\.type = ACPI_TYPE_INTEGER,\s*"
+            r"\.value = cmd,\s*"
+            r"\},\s*"
+            r"\};",
+        )
+        self.assertNotIn(".integer.value = cmd", source)
         self.assertNotIn(
             "acpi_evaluate_integer(d->dytc_handle, NULL, &args, res)", source
         )

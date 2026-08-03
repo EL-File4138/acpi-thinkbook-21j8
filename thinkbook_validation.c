@@ -475,8 +475,10 @@ static int mbv_write(struct validation *d, u16 payload, u32 *ack)
 static int call_dytc(struct validation *d, u32 cmd, u64 *res)
 {
 	union acpi_object arg = {
-		.type = ACPI_TYPE_INTEGER,
-		.integer.value = cmd,
+		.integer = {
+			.type = ACPI_TYPE_INTEGER,
+			.value = cmd,
+		},
 	};
 	struct acpi_object_list args = { .count = 1, .pointer = &arg };
 	acpi_status st;
