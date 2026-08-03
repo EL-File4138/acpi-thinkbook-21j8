@@ -481,7 +481,7 @@ static int call_dytc(struct validation *d, u32 cmd, u64 *res)
 	struct acpi_object_list args = { .count = 1, .pointer = &arg };
 	acpi_status st;
 
-	st = acpi_evaluate_integer(d->dytc_handle, NULL, &args, res);
+	st = acpi_evaluate_integer(NULL, THINKBOOK_DYTC_PATH, &args, res);
 	if (ACPI_FAILURE(st))
 		return -EIO;
 	if (!(*res & 1))

@@ -1605,6 +1605,15 @@ class TestLockdownCompatibleBackendPath(unittest.TestCase):
         self.assertEqual(vc.BACKEND_DIR, Path("/sys/kernel/thinkbook_21j8_validation"))
         self.assertNotIn("/sys/kernel/debug", str(vc.BACKEND_DIR))
 
+    def test_dytc_arguments_use_method_path_evaluation(self) -> None:
+        source = (vc.PROJECT / "thinkbook_validation.c").read_text()
+        self.assertIn(
+            "acpi_evaluate_integer(NULL, THINKBOOK_DYTC_PATH, &args, res)", source
+        )
+        self.assertNotIn(
+            "acpi_evaluate_integer(d->dytc_handle, NULL, &args, res)", source
+        )
+
 
 class TestWMIGuidBindings(unittest.TestCase):
     def test_guid_constants_match_exact(self):
