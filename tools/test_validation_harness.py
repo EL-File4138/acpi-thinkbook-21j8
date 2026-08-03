@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import fcntl
+import inspect
 import json
 import os
 import shlex
@@ -1623,6 +1624,15 @@ class TestLockdownCompatibleBackendPath(unittest.TestCase):
         self.assertNotIn(
             "acpi_evaluate_integer(d->dytc_handle, NULL, &args, res)", source
         )
+
+
+class TestStage04SubeIntermediatePolicy(unittest.TestCase):
+    def test_balanced_policy_preserves_disabled_sube_until_restore(self) -> None:
+        expected = dict(vc.PROFILE_POLICIES["balanced"])
+        expected["bios_enhanced_performance"] = 0
+        self.assertEqual(vc.SUBE0_BALANCED_POLICY, expected)
+        source = inspect.getsource(vc._stage04_sube)
+        self.assertIn('_wait_policy("balanced", SUBE0_BALANCED_POLICY)', source)
 
 
 class TestWMIGuidBindings(unittest.TestCase):

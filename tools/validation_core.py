@@ -197,6 +197,11 @@ SUBE0_FCMO1_POLICY: dict[str, int] = {
     "dytc_capabilities": 10737,
 }
 
+SUBE0_BALANCED_POLICY: dict[str, int] = {
+    **PROFILE_POLICIES["balanced"],
+    "bios_enhanced_performance": 0,
+}
+
 EXCLUDED: tuple[str, ...] = (
     "zero target",
     "invalid, wrapping, or out-of-range target",
@@ -2115,7 +2120,7 @@ def _stage04_sube(run_dir: Path, state: dict[str, object], dry: bool) -> None:
             _set_cursor(state, "04-sube", 3)
             return
         _profile_write("balanced")
-        _wait_policy("balanced", PROFILE_POLICIES["balanced"])
+        _wait_policy("balanced", SUBE0_BALANCED_POLICY)
         _dispatch_backend_action(run_dir, state, "sube_restore")
         _profile_write("performance")
         _wait_policy("performance", EXPECTED_POLICY_PERFORMANCE)
