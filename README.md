@@ -17,6 +17,35 @@ Machine-specific Linux reverse engineering and validation for Lenovo product
 - `evidence/`: curated hardware traces and completed read-only runs.
 - `ARCHIVE_INDEX.md`: location and status of archived raw investigation data.
 
+## Driver scope conclusion
+
+The hardware results support a write-enabled driver, but not an unrestricted
+fan-curve ABI.
+
+The maintained normal driver remains read-only. A first write-enabled version
+may add only a DMI/BIOS-gated, explicit maximum-cooling control using the MBV
+interface and the global MBV `0x64` return-to-automatic command. The fixed
+3000/4600 RPM composites are validated as short, kernel-timed experiments; they
+are not evidence that a persistent 3000 RPM target is safe for general use.
+
+The write path must:
+
+- use MBV subcommands `0x61` and `0x62`, never the private `777...` setters or
+  EC command `0x46`;
+- reject zero, arbitrary payloads, and unreviewed target values;
+- serialize both fan channels through one control owner;
+- mark manual state before the first setter and attempt global `0x64` recovery
+  on timeout, telemetry failure, excessive temperature, suspend, reboot,
+  shutdown, removal, or write error;
+- treat reset failure as unrecoverable and retain the recovery path;
+- avoid pretending the native RPM target is PWM duty.
+
+This remains a constrained opt-in interface because manual mode bypasses the
+identified EC automatic overtemperature and sensor-failure fan escalation.
+WMI/ACPICA calls are also uncancellable, so no software lease can guarantee
+recovery from a kernel hang or blocked firmware call. The validated Stage 09
+actions reduce uncertainty; they do not remove that architectural limitation.
+
 ## Build
 
 The build modes are mutually exclusive:
@@ -56,8 +85,9 @@ The backend and harness readiness blockers are closed for a fresh schema-4 run:
 - the read-only module is restored and remains the normal loaded driver.
 
 No state-changing stage starts without a fresh manifest-bound
-`authorize-full` confirmation. The run still pauses for AC disconnect,
-AC reconnect, and S5 power-on checkpoints.
+`authorize-full` confirmation. A normal full run pauses for AC disconnect,
+AC reconnect, and S5 power-on checkpoints. A Stage 08-waived run has only the
+two AC checkpoints.
 
 Use `init-stage08-waived` instead of `init` only when the operator deliberately
 accepts the separately recorded lifecycle evidence and wants a later run to

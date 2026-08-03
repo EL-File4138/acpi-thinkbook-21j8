@@ -10,6 +10,12 @@ or capability change invalidates the run.
 `resume RUN_DIR` then executes stages 00–09 sequentially until passed, failed,
 or an operator checkpoint. There are no stage-specific phrase gates.
 
+This plan validates a constrained write path. It does not justify a generic
+fan-curve API, arbitrary RPM targets, or PWM emulation. The intended first
+write-enabled scope is an explicit maximum-cooling control plus global MBV
+`0x64` automatic restoration. The two Stage 09 3000/4600 actions remain fixed,
+short validation transactions rather than persistent userspace controls.
+
 The state machine is `tools/validation_harness.py`. It creates one owner-only
 run directory with `manifest.json`, `state.json`, telemetry, evidence, and
 hashes. Every state-changing intent is persisted before dispatch.
@@ -63,16 +69,16 @@ target input, EC register, or arbitrary WMI pass-through is exposed.
 
 | Stage | Risk | Purpose | Required restore |
 |---|---|---|---|
-| `00-provenance` | Read-only | Exact DMI/BIOS/kernel/profile/policy/module/artifacts/backend capability digest | None |
-| `01-baseline` | Read-only | 60s automatic fan/temperature/profile/policy baseline | None |
-| `02-standard-profiles` | Supported firmware state | low-power, balanced, performance 15s each, restore performance | Original profile |
-| `03-auto-quiet` | Hidden supported DYTC state | balanced -> quiet_enable -> 30s observe -> quiet_disable -> balanced -> performance restore | Disable/reset and original profile |
-| `04-sube` | Bounded firmware-memory state | balanced -> sube_disable -> performance require SUBE0/FCMO1 observe -> balanced -> sube_restore -> performance require SUBE1/FCMO0x0b observe | SUBE 1 and original profile |
-| `05-max-fans` | High-only manual state | fan1_4600 30s/reset/convergence; fan2; both_12; both_21; repeat both_12 idempotence. auto_reset after each. Derive acceptance band from >=4200 observed | MBV `0x64` |
-| `06-interactions` | Manual plus profile/AC transitions | both_4600, profile sequence manual, operator checkpoint ac-disconnect (detect AC 1->0), checkpoint ac-reconnect (detect 0->1), auto_reset, restore performance | MBV `0x64` |
-| `07-lease` | Fault injection | lease_expire_test, userspace_exit_test, telemetry_fault_test, driver_remove_test; each awaits auto convergence | Verified MBV `0x64` |
-| `08-lifecycle` | Persistent state across power changes | Two repetitions: suspend, reboot, S5. Hibernation is excluded because kernel lockdown prohibits it on this machine. Persist dispatch intent before each. Each transition is preceded by both_4600. Systemd resume service handles reboot/S5; suspend resumes the same process after operator wake input | Verified MBV `0x64` after every transition; transient stopped fans are allowed after resume but both tachometers must restart |
-| `09-low-target` | Dangerous — internal kernel deadline | fan1_3000_fan2_4600_3s then fan2_3000_fan1_4600_3s; each internally reset by backend. Validate fan >=2000, companion max, policy stable, reset ack and convergence | In-kernel 2-3s deadline + `0x64` |
+| `00-provenance` | Read-only | Prevent applying machine-specific methods to a different DMI, BIOS, kernel, module, or capability surface | None |
+| `01-baseline` | Read-only | Establish normal automatic RPM/temperature ranges and prove telemetry/profile/policy are stable before mutation | None |
+| `02-standard-profiles` | Supported firmware state | Confirm `ideapad_laptop` remains the profile owner and map low-power, balanced, and performance to the expected DYTC policy | Original profile |
+| `03-auto-quiet` | Hidden supported DYTC state | Verify the separate Auto Quiet function is callable and reversibly returns through balanced to performance; it is policy evidence, not a proposed fan ABI | Disable quiet and restore original profile |
+| `04-sube` | Bounded firmware-memory state | Prove the BIOS enhancement gate coherently selects FCMO1 versus FCMO0x0b through normal profile transitions; direct FCMO writes remain prohibited | SUBE 1 and original profile |
+| `05-max-fans` | High-only manual state | Prove `0x61`/`0x62` address independent fans, 4600 RPM is accepted, setter ordering coexists, repeated writes are idempotent, and `0x64` restores automatic control | MBV `0x64` after every case |
+| `06-interactions` | Manual plus profile/AC transitions | Determine whether supported profile and AC-power transitions disturb high-only manual state or prevent global reset; physical checkpoints occur while automatic before each bounded AC test | MBV `0x64` and performance restore |
+| `07-lease` | Recovery-path injection | Exercise the common kernel recovery path through lease expiry and labeled userspace/telemetry/remove injections. These are recovery-path tests, not proof against a kernel panic or permanently blocked WMI call | Verified MBV `0x64` |
+| `08-lifecycle` | Persistent state across power changes | Verify orderly suspend, reboot, and S5 hooks reset high-only manual state before or during transition and that automatic tachometry returns afterward. Hibernation is excluded by lockdown | Verified MBV `0x64`; automatic tachometers restart |
+| `09-low-target` | Dangerous — internal kernel deadline | Validate only the two fixed 3000/4600 composites, companion maximum cooling, reset-attempt scheduling near three seconds, `0xAC`, and final idle state. This does not authorize persistent low targets | Kernel deadline plus global `0x64` |
 
 When the operator accepts the separately recorded suspend/reboot and isolated
 high-only S5 evidence, initialize the later run with `init-stage08-waived`
@@ -152,6 +158,18 @@ harness verifies this at init.
 - Evidence is retained even on failure. A failed stage is never auto-retried.
 - On resume after ambiguous in-flight state, issue auto_reset first and fail
   run after recovery if ambiguity is unexpected. Never replay ambiguous action.
+
+## What the stages do not prove
+
+- Stages 05 and 09 do not prove that every RPM between zero and 4600 is safe or
+  that a lower target may remain active indefinitely.
+- Stage 07 does not provide a hardware watchdog and cannot cover panic, hard
+  lockup, sudden power loss, failed boot, or an indefinitely blocked WMI call.
+- Stage 08 covers orderly lifecycle callbacks, not every abnormal power-loss
+  path. A waiver records acceptance of separately collected lifecycle evidence;
+  it is not equivalent to executing Stage 08 inside that run.
+- No stage changes the fact that either manual override bypasses the identified
+  automatic EC thermal and sensor-failure fan escalation.
 
 ## Excluded from this production machine
 

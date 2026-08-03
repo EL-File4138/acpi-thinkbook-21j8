@@ -12,6 +12,40 @@ Machine examined:
 - BIOS `LRCN52WW`, dated 2026-04-21
 - Fedora kernel `7.1.4-204.fc44.x86_64`
 
+## Current conclusion after hardware validation
+
+This section supersedes earlier provisional statements below that manual
+control should remain entirely read-only pending reset, lifecycle, and bounded
+low-target testing.
+
+The MBV interface is the only acceptable write path: subcommands `0x61` and
+`0x62` independently target fan 1 and fan 2 in 100-RPM units, and global
+subcommand `0x64` restores both channels to firmware automatic control. The
+private `777...` setters and EC command `0x46` remain permanently excluded.
+
+Hardware testing established:
+
+- independent and combined 4400/4600 RPM targets without the `0x46` transient
+  collapse;
+- repeatable `0x64` acknowledgements and automatic convergence;
+- recovery-path behavior across profile/AC interactions, suspend, reboot, and
+  an isolated high-only S5 shutdown;
+- both fixed three-second 3000/4600 RPM orientations, with reset attempts queued
+  at approximately three seconds and successful `0x64` acknowledgements.
+
+The resulting driver scope is constrained rather than generally writable. A
+first write-enabled driver may expose explicit maximum cooling and global
+return-to-auto with exact DMI/BIOS gating, serialization, telemetry monitoring,
+and a kernel-owned recovery lease. The 3000/4600 composites remain bounded
+experimental transactions, not evidence for a persistent low-target or generic
+fan-curve ABI. Zero, arbitrary targets, PWM emulation, raw commands, and per-fan
+automatic-mode switches remain out of scope.
+
+The fundamental limitation remains: manual mode bypasses the identified EC
+automatic thermal and sensor-failure fan escalation, while WMI/ACPICA calls are
+uncancellable. No software-only driver can guarantee recovery from a kernel
+hang, failed boot, or permanently blocked firmware call.
+
 ## Artifacts
 
 - `acpi.dat`: aggregate ACPI dump
@@ -353,10 +387,11 @@ commands: MBV `0x64`, direct command-`0x46` data `0x84`, or host commands
 
 Therefore unrestricted writable fan control is not suitable for a production
 driver on this firmware. A low manual target can suppress the normal thermal
-and sensor-failure fan escalation. A userspace lease cannot fully solve kernel
-crash, suspend, or power-transition failure modes, so the maintained interface
-should remain read-only unless a stronger independent safety mechanism is
-established.
+and sensor-failure fan escalation. At this stage of the investigation, the
+maintained interface was kept read-only until reset, lifecycle, and bounded
+target behavior could be tested. Those later tests narrow the supported scope
+as described in the current conclusion above; they do not make unrestricted
+manual control fail-safe.
 
 ### Live MBV automatic-reset validation
 
@@ -393,9 +428,9 @@ observations:
 
 The evidence establishes that `0x64` is idempotent in automatic mode, does not
 produce command-`0x46`'s transient RPM collapse, and does not alter the active
-thermal profile. It does not yet prove that `0x64` reliably clears a target
-previously set through MBV `0x61` or `0x62`; that remains the recovery condition
-for the next controlled manual-target experiment.
+thermal profile. This automatic-mode-only test did not by itself prove that
+`0x64` clears a target previously set through MBV `0x61` or `0x62`; the later
+independent-fan validation below supplied that proof.
 
 Artifacts:
 
@@ -479,10 +514,11 @@ is:
    verifies a `0x64` reset on timeout, sensor failure, excessive temperature,
    tachometer failure, suspend, hibernate, reboot, shutdown, driver removal, or
    WMI error. A reset transport failure is unrecoverable in software.
-5. Keep production control disabled until a DMI- and BIOS-gated target range is
-   proven never to undercut automatic or emergency output, and the lease and
-   recovery paths have been exercised across all relevant lifecycle
-   transitions. Lower targets remain disabled throughout that validation.
+5. At this stage, production control remained disabled pending DMI/BIOS-gated
+   target, lease, and lifecycle validation. Later testing completed the fixed
+   maximum-cooling and bounded 3000/4600 cases, producing the constrained scope
+   in the current conclusion. It did not justify a generic persistent target
+   range.
 
 The global nature of `0x64` means per-fan automatic-mode switches would be
 misleading: restoring either channel restores both. A native RPM-target ABI is
