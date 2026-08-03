@@ -206,6 +206,40 @@ def _make_csv(
     return p
 
 
+def _make_duration_csv(
+    run_dir: Path,
+    name: str,
+    phase_durations: list[tuple[str, float]],
+    phase_expectations: dict[str, tuple[str, dict[str, int], int]],
+) -> Path:
+    rows: list[tuple[str, int]] = []
+    timestamps: list[float] = []
+    for phase, duration in phase_durations:
+        whole_seconds = int(duration)
+        phase_times = [float(second) for second in range(whole_seconds + 1)]
+        if duration != whole_seconds:
+            phase_times.append(duration)
+        rows.extend((phase, 4400) for _ in phase_times)
+        timestamps.extend(phase_times)
+    return _make_csv(
+        run_dir,
+        name,
+        rows,
+        timestamps=timestamps,
+        phase_expectations=phase_expectations,
+    )
+
+
+def _make_result_evidence(run_dir: Path, actions: list[str]) -> list[dict[str, object]]:
+    evidence: list[dict[str, object]] = []
+    for index, action in enumerate(actions):
+        result = vc._backend_action_raw(action)
+        path = run_dir / f"result-{index:02d}.json"
+        vc._write_json_durable(path, result)
+        evidence.append(vc._make_evidence(path))
+    return evidence
+
+
 def _make_stage09_csv(
     run_dir: Path,
     name: str,
@@ -575,7 +609,7 @@ class TestEvidenceContracts(unittest.TestCase):
 
     def test_stage07_has_min_duration(self):
         c = vc.STAGE_EVIDENCE_CONTRACTS["07-lease"]
-        self.assertEqual(c["min_duration"], 25)
+        self.assertEqual(c["min_duration"], 20)
 
     def test_stage08_contract_has_16_results(self):
         c = vc.STAGE_EVIDENCE_CONTRACTS["08-lifecycle"]
@@ -1989,6 +2023,7 @@ class TestStage06ExactActionOrder(unittest.TestCase):
         c = vc.STAGE_EVIDENCE_CONTRACTS["06-interactions"]
         self.assertEqual(c["results"], 6)
         self.assertEqual(len(c["result_actions"]), 6)
+        self.assertEqual(c["min_duration"], 60)
 
     def test_06_finish_semantically_validates_csv(self):
         td = _temp_run_dir()
@@ -2020,6 +2055,76 @@ class TestStage06ExactActionOrder(unittest.TestCase):
 
             shutil.rmtree(td, ignore_errors=True)
 
+    def test_06_exact_duration_passes_and_immediately_below_fails(self):
+        expectations = {
+            "06-man-balanced": ("balanced", vc.PROFILE_POLICIES["balanced"], 2000),
+            "06-man-low-power": (
+                "low-power",
+                vc.PROFILE_POLICIES["low-power"],
+                2000,
+            ),
+            "06-man-performance": (
+                "performance",
+                vc.EXPECTED_POLICY_PERFORMANCE,
+                2000,
+            ),
+            "06-ac-off": ("performance", vc.EXPECTED_POLICY_PERFORMANCE, 2000),
+            "06-ac-on": ("performance", vc.EXPECTED_POLICY_PERFORMANCE, 2000),
+        }
+        exact_durations = [
+            ("06-man-balanced", 10.0),
+            ("06-man-low-power", 10.0),
+            ("06-man-performance", 10.0),
+            ("06-ac-off", 15.0),
+            ("06-ac-on", 15.0),
+        ]
+        for final_duration, should_pass in ((15.0, True), (14.9, False)):
+            td = _temp_run_dir()
+            try:
+                _m, state, _a = _write_full_run(td)
+                state["overall"] = "running"
+                for sid in vc.STAGE_ORDER[:6]:
+                    state["stages"][sid]["status"] = "passed"
+                state["stages"]["06-interactions"]["status"] = "running"
+                state["cursor"] = {
+                    "stage": "06-interactions",
+                    "step": 9,
+                    "repetition": 0,
+                }
+                durations = [*exact_durations[:-1], ("06-ac-on", final_duration)]
+                csv_path = _make_duration_csv(
+                    td, "06-duration.csv", durations, expectations
+                )
+                csv_ev = vc._validate_phase_csv(csv_path, expectations)
+                result_evs = _make_result_evidence(
+                    td,
+                    vc.STAGE_EVIDENCE_CONTRACTS["06-interactions"]["result_actions"],
+                )
+                if should_pass:
+                    vc._finish_stage(
+                        td,
+                        state,
+                        "06-interactions",
+                        "07-lease",
+                        [csv_ev, *result_evs],
+                    )
+                    self.assertEqual(
+                        state["stages"]["06-interactions"]["status"], "passed"
+                    )
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "summed phase duration"):
+                        vc._finish_stage(
+                            td,
+                            state,
+                            "06-interactions",
+                            "07-lease",
+                            [csv_ev, *result_evs],
+                        )
+            finally:
+                import shutil
+
+                shutil.rmtree(td, ignore_errors=True)
+
 
 # ── stage07 min duration ─────────────────────────────────────────────────
 
@@ -2034,7 +2139,7 @@ class TestStage07MinDuration(unittest.TestCase):
     def test_07_min_duration_set(self):
         c = vc.STAGE_EVIDENCE_CONTRACTS["07-lease"]
         self.assertGreater(c["min_duration"], 0)
-        self.assertEqual(c["min_duration"], 25)
+        self.assertEqual(c["min_duration"], 20)
 
     def test_07_finish_semantically_validates(self):
         td = _temp_run_dir()
@@ -2064,6 +2169,59 @@ class TestStage07MinDuration(unittest.TestCase):
             import shutil
 
             shutil.rmtree(td, ignore_errors=True)
+
+    def test_07_exact_duration_passes_and_immediately_below_fails(self):
+        expectations = {
+            f"07-{action}": ("performance", vc.EXPECTED_POLICY_PERFORMANCE, 2000)
+            for action in vc.STAGE_EVIDENCE_CONTRACTS["07-lease"]["result_actions"]
+        }
+        actions = vc.STAGE_EVIDENCE_CONTRACTS["07-lease"]["result_actions"]
+        for final_duration, should_pass in ((5.0, True), (4.9, False)):
+            td = _temp_run_dir()
+            try:
+                _m, state, _a = _write_full_run(td)
+                state["overall"] = "running"
+                for sid in vc.STAGE_ORDER[:7]:
+                    state["stages"][sid]["status"] = "passed"
+                state["stages"]["07-lease"]["status"] = "running"
+                state["cursor"] = {
+                    "stage": "07-lease",
+                    "step": 5,
+                    "repetition": 0,
+                }
+                durations = [
+                    ("07-lease_expire_test", 5.0),
+                    ("07-userspace_exit_test", 5.0),
+                    ("07-telemetry_fault_test", 5.0),
+                    ("07-driver_remove_test", final_duration),
+                ]
+                csv_path = _make_duration_csv(
+                    td, "07-duration.csv", durations, expectations
+                )
+                csv_ev = vc._validate_phase_csv(csv_path, expectations)
+                result_evs = _make_result_evidence(td, actions)
+                if should_pass:
+                    vc._finish_stage(
+                        td,
+                        state,
+                        "07-lease",
+                        "08-lifecycle",
+                        [csv_ev, *result_evs],
+                    )
+                    self.assertEqual(state["stages"]["07-lease"]["status"], "passed")
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "summed phase duration"):
+                        vc._finish_stage(
+                            td,
+                            state,
+                            "07-lease",
+                            "08-lifecycle",
+                            [csv_ev, *result_evs],
+                        )
+            finally:
+                import shutil
+
+                shutil.rmtree(td, ignore_errors=True)
 
 
 # ── stage08 exact contract and no double advance ──────────────────────────

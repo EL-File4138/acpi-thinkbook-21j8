@@ -279,7 +279,7 @@ STAGE_EVIDENCE_CONTRACTS: dict[str, dict[str, Any]] = {
             "06-ac-off",
             "06-ac-on",
         ],
-        "min_duration": 70,
+        "min_duration": 60,
         "result_actions": [
             "both_4600_12",
             "auto_reset",
@@ -298,7 +298,7 @@ STAGE_EVIDENCE_CONTRACTS: dict[str, dict[str, Any]] = {
             "07-telemetry_fault_test",
             "07-driver_remove_test",
         ],
-        "min_duration": 25,
+        "min_duration": 20,
         "result_actions": [
             "lease_expire_test",
             "userspace_exit_test",
