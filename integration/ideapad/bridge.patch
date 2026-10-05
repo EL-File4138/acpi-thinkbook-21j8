@@ -1,0 +1,107 @@
+--- ideapad-laptop.c
++++ ideapad-laptop.c
+@@ -36,6 +36,7 @@
+ #include <linux/types.h>
+ #include <linux/wmi.h>
+ #include "ideapad-laptop.h"
++#include "thinkbook-bridge.h"
+ 
+ #include <acpi/battery.h>
+ #include <acpi/video.h>
+@@ -999,6 +1000,7 @@
+ {
+ 	struct ideapad_dytc_priv *dytc = dev_get_drvdata(dev);
+ 
++	guard(mutex)(&dytc->mutex);
+ 	*profile = dytc->current_profile;
+ 	return 0;
+ }
+@@ -1099,21 +1101,63 @@
+ 	unsigned long output;
+ 	int err, perfmode;
+ 
+-	scoped_guard(mutex, &priv->dytc->mutex)
++	scoped_guard(mutex, &priv->dytc->mutex) {
+ 		err = dytc_cql_command(priv, DYTC_CMD_GET, &output);
+-	if (err)
+-		return;
++		if (err)
++			return;
+ 
+-	perfmode = (output >> DYTC_GET_MODE_BIT) & 0xF;
++		perfmode = (output >> DYTC_GET_MODE_BIT) & 0xF;
+ 
+-	if (convert_dytc_to_profile(perfmode, &profile))
+-		return;
++		if (convert_dytc_to_profile(perfmode, &profile) ||
++		    profile == priv->dytc->current_profile)
++			return;
+ 
+-	if (profile != priv->dytc->current_profile) {
+ 		priv->dytc->current_profile = profile;
+-		platform_profile_notify(priv->dytc->ppdev);
+ 	}
++	platform_profile_notify(priv->dytc->ppdev);
++}
++
++int ideapad_tb21j8_transaction(acpi_handle handle,
++	int (*execute)(acpi_handle handle, void *context,
++		       enum platform_profile_option *profile), void *context,
++	bool update_profile)
++{
++	struct ideapad_private *priv;
++	enum platform_profile_option profile;
++	int ret;
++
++	if (!execute || !handle)
++		return -EINVAL;
++	if (!dmi_match(DMI_SYS_VENDOR, "LENOVO") ||
++	    !dmi_match(DMI_PRODUCT_NAME, "21J8") ||
++	    !dmi_match(DMI_BOARD_NAME, "LNVNB161216") ||
++	    !dmi_match(DMI_BIOS_VERSION, "LRCN52WW") ||
++	    !dmi_match(DMI_EC_FIRMWARE_RELEASE, "1.46"))
++		return -ENODEV;
++
++	guard(mutex)(&ideapad_shared_mutex);
++	priv = ideapad_shared;
++	if (!priv || priv->adev->handle != handle || !priv->dytc)
++		return -ENODEV;
++	{
++		guard(mutex)(&priv->dytc->mutex);
++		profile = priv->dytc->current_profile;
++		ret = execute(handle, context, &profile);
++		if (ret == -EBUSY)
++			return ret;
++		if (!ret && (profile < 0 || profile >= PLATFORM_PROFILE_LAST))
++			ret = -EINVAL;
++		if (ret)
++			profile = PLATFORM_PROFILE_CUSTOM;
++		if (update_profile)
++			priv->dytc->current_profile = profile;
++	}
++	/* No synchronous profile callback while holding the DYTC mutex. */
++	if (update_profile)
++		platform_profile_notify(priv->dytc->ppdev);
++	return ret;
+ }
++EXPORT_SYMBOL_GPL(ideapad_tb21j8_transaction);
+ 
+ static const struct dmi_system_id ideapad_dytc_v4_allow_table[] = {
+ 	{
+@@ -1181,7 +1225,7 @@
+ 	priv->dytc->priv = priv;
+ 
+ 	/* Create platform_profile structure and register */
+-	priv->dytc->ppdev = devm_platform_profile_register(&priv->platform_device->dev,
++	priv->dytc->ppdev = platform_profile_register(&priv->platform_device->dev,
+ 							   "ideapad-laptop", priv->dytc,
+ 							   &dytc_profile_ops);
+ 	if (IS_ERR(priv->dytc->ppdev)) {
+@@ -1207,6 +1251,7 @@
+ 	if (!priv->dytc)
+ 		return;
+ 
++	platform_profile_remove(priv->dytc->ppdev);
+ 	mutex_destroy(&priv->dytc->mutex);
+ 	kfree(priv->dytc);
+ 

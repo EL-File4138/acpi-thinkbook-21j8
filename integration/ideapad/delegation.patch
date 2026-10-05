@@ -1,0 +1,176 @@
+--- ideapad-laptop.c
++++ ideapad-laptop.c
+@@ -164,6 +164,9 @@
+ 	struct device *ppdev; /* platform profile device */
+ 	struct mutex mutex; /* protects the DYTC interface */
+ 	struct ideapad_private *priv;
++	const struct ideapad_tb21j8_profile_ops *tb_ops;
++	void *tb_context;
++	struct module *tb_owner;
+ };
+ 
+ struct ideapad_rfk_priv {
+@@ -275,8 +278,17 @@
+ {
+ 	guard(mutex)(&ideapad_shared_mutex);
+ 
+-	if (ideapad_shared == priv)
++	if (ideapad_shared == priv) {
++		/* Revoke callbacks before making owner lookup unavailable. */
++		if (priv->dytc) {
++			guard(mutex)(&priv->dytc->mutex);
++			priv->dytc->tb_ops = NULL;
++			priv->dytc->tb_context = NULL;
++			priv->dytc->tb_owner = NULL;
++			priv->dytc->current_profile = PLATFORM_PROFILE_CUSTOM;
++		}
+ 		ideapad_shared = NULL;
++	}
+ }
+ 
+ /*
+@@ -995,12 +1007,40 @@
+  * dytc_profile_get: Function to register with platform_profile
+  * handler. Returns current platform profile.
+  */
++static bool tb21j8_machine(void)
++{
++	return dmi_match(DMI_SYS_VENDOR, "LENOVO") &&
++		dmi_match(DMI_PRODUCT_NAME, "21J8") &&
++		dmi_match(DMI_BOARD_NAME, "LNVNB161216") &&
++		dmi_match(DMI_BIOS_VERSION, "LRCN52WW") &&
++		dmi_match(DMI_EC_FIRMWARE_RELEASE, "1.46");
++}
++
++static int tb21j8_get_locked(struct ideapad_dytc_priv *dytc,
++			    enum platform_profile_option *profile)
++{
++	int ret;
++
++	lockdep_assert_held(&dytc->mutex);
++	if (!dytc->tb_ops || !try_module_get(dytc->tb_owner))
++		return -ENODEV;
++	ret = dytc->tb_ops->get(dytc->priv->adev->handle, dytc->tb_context, profile);
++	module_put(dytc->tb_owner);
++	if (!ret && (*profile < 0 || *profile >= PLATFORM_PROFILE_LAST))
++		ret = -EINVAL;
++	if (ret != -EBUSY)
++		dytc->current_profile = ret ? PLATFORM_PROFILE_CUSTOM : *profile;
++	return ret;
++}
++
+ static int dytc_profile_get(struct device *dev,
+ 			    enum platform_profile_option *profile)
+ {
+ 	struct ideapad_dytc_priv *dytc = dev_get_drvdata(dev);
+ 
+ 	guard(mutex)(&dytc->mutex);
++	if (tb21j8_machine())
++		return tb21j8_get_locked(dytc, profile);
+ 	*profile = dytc->current_profile;
+ 	return 0;
+ }
+@@ -1058,6 +1098,21 @@
+ 	int err;
+ 
+ 	scoped_guard(mutex_intr, &dytc->mutex) {
++		if (tb21j8_machine()) {
++			enum platform_profile_option effective = PLATFORM_PROFILE_CUSTOM;
++
++			if (!dytc->tb_ops || !try_module_get(dytc->tb_owner))
++				return -ENODEV;
++			err = dytc->tb_ops->set(priv->adev->handle, dytc->tb_context,
++				profile, &effective);
++			module_put(dytc->tb_owner);
++			if (err == -EBUSY)
++				return err;
++			if (!err && (effective < 0 || effective >= PLATFORM_PROFILE_LAST))
++				err = -EINVAL;
++			dytc->current_profile = err ? PLATFORM_PROFILE_CUSTOM : effective;
++			return err;
++		}
+ 		if (profile == PLATFORM_PROFILE_BALANCED) {
+ 			/* To get back to balanced mode we just issue a reset command */
+ 			err = eval_dytc(priv->adev->handle, DYTC_CMD_RESET, NULL);
+@@ -1088,6 +1143,10 @@
+ 
+ static int dytc_profile_probe(void *drvdata, unsigned long *choices)
+ {
++	if (tb21j8_machine()) {
++		set_bit(PLATFORM_PROFILE_QUIET, choices);
++		set_bit(PLATFORM_PROFILE_BALANCED_PERFORMANCE, choices);
++	}
+ 	set_bit(PLATFORM_PROFILE_LOW_POWER, choices);
+ 	set_bit(PLATFORM_PROFILE_BALANCED, choices);
+ 	set_bit(PLATFORM_PROFILE_PERFORMANCE, choices);
+@@ -1102,6 +1161,15 @@
+ 	int err, perfmode;
+ 
+ 	scoped_guard(mutex, &priv->dytc->mutex) {
++		if (tb21j8_machine()) {
++			enum platform_profile_option previous = priv->dytc->current_profile;
++
++			if (tb21j8_get_locked(priv->dytc, &profile) == -EBUSY)
++				return;
++			if (previous == priv->dytc->current_profile)
++				return;
++			goto notify;
++		}
+ 		err = dytc_cql_command(priv, DYTC_CMD_GET, &output);
+ 		if (err)
+ 			return;
+@@ -1113,6 +1181,7 @@
+ 			return;
+ 
+ 		priv->dytc->current_profile = profile;
++	notify:;
+ 	}
+ 	platform_profile_notify(priv->dytc->ppdev);
+ }
+@@ -1159,6 +1228,46 @@
+ }
+ EXPORT_SYMBOL_GPL(ideapad_tb21j8_transaction);
+ 
++int ideapad_tb21j8_profile_bind(acpi_handle handle,
++	const struct ideapad_tb21j8_profile_ops *ops, void *context, struct module *owner)
++{
++	struct ideapad_private *priv;
++
++	if (!tb21j8_machine() || !ops || !ops->get || !ops->set || !context || !owner)
++		return -EINVAL;
++	guard(mutex)(&ideapad_shared_mutex);
++	priv = ideapad_shared;
++	if (!priv || priv->adev->handle != handle || !priv->dytc)
++		return -ENODEV;
++	guard(mutex)(&priv->dytc->mutex);
++	if (priv->dytc->tb_ops)
++		return -EBUSY;
++	priv->dytc->tb_context = context;
++	priv->dytc->tb_owner = owner;
++	priv->dytc->tb_ops = ops;
++	priv->dytc->current_profile = PLATFORM_PROFILE_CUSTOM;
++	return 0;
++}
++EXPORT_SYMBOL_GPL(ideapad_tb21j8_profile_bind);
++
++void ideapad_tb21j8_profile_unbind(acpi_handle handle, void *context)
++{
++	struct ideapad_private *priv;
++
++	guard(mutex)(&ideapad_shared_mutex);
++	priv = ideapad_shared;
++	if (!priv || priv->adev->handle != handle || !priv->dytc)
++		return;
++	guard(mutex)(&priv->dytc->mutex);
++	if (priv->dytc->tb_context != context)
++		return;
++	priv->dytc->tb_ops = NULL;
++	priv->dytc->tb_context = NULL;
++	priv->dytc->tb_owner = NULL;
++	priv->dytc->current_profile = PLATFORM_PROFILE_CUSTOM;
++}
++EXPORT_SYMBOL_GPL(ideapad_tb21j8_profile_unbind);
++
+ static const struct dmi_system_id ideapad_dytc_v4_allow_table[] = {
+ 	{
+ 		/* Ideapad 5 Pro 16ACH6 */
