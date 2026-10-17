@@ -1,0 +1,10 @@
+#!/bin/sh
+# Post-sleep is a scheduling trigger only, never a recovery or veto mechanism.
+case "$1:$2" in
+    post:suspend|post:hibernate|post:hybrid-sleep|post:suspend-then-hibernate)
+        if /usr/bin/systemctl --quiet is-enabled thinkbook-21j8-restore.service; then
+            exec /usr/bin/systemctl --no-block start thinkbook-21j8-restore.service
+        fi
+        ;;
+esac
+exit 0

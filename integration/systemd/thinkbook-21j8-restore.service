@@ -1,0 +1,24 @@
+[Unit]
+Description=Restore explicitly configured ThinkBook 21J8 thermal control
+Documentation=file:/usr/share/doc/thinkbook-21j8/CONTROLLER_CONFIGURATION.md
+ConditionPathExists=/etc/thinkbook-21j8/controller.json
+After=systemd-udevd.service systemd-modules-load.service systemd-suspend.service systemd-hibernate.service systemd-hybrid-sleep.service systemd-suspend-then-hibernate.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/libexec/thinkbook-21j8/controller_restore.py --wait-seconds 15
+# Do not kill a process in an uncancellable firmware call and claim recovery.
+TimeoutStartSec=infinity
+User=root
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/sys/devices /run/lock
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+
+[Install]
+WantedBy=multi-user.target
