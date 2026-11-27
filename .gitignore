@@ -1,4 +1,5 @@
 /archive/
+/.codegraph/
 
 # Kernel build output
 *.o
@@ -9,6 +10,21 @@
 *.symvers
 .*.cmd
 .module-common.o
+.control-test
+.transaction-test
+.supervisor-test
+.policy-test
+.profile-transaction-test
+.power-test
+.power-transport-test
+/integration/ideapad/ideapad-laptop.c
+/integration/ideapad/ideapad-laptop.h
+/integration/ideapad/ideapad-compat.h
+/integration/ideapad/*.orig
+/integration/ideapad/*.rej
+/packaging/rpm/*/*.tar.gz
+/packaging/rpm/*/*.rpm
+/packaging/rpm/*/results_*/
 
 # Python/tool caches
 __pycache__/

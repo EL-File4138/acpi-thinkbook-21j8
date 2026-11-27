@@ -1,0 +1,14 @@
+Upstream base source for the out-of-tree ideapad-laptop bridge/delegation build.
+
+Repository: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
+Tag:        v7.3.6
+License:    GPL-2.0-or-later (upstream ideapad-laptop)
+Files:
+  drivers/platform/x86/lenovo/ideapad-laptop.c
+    sha256: 4142008facff87ced94b094db54df42db5b79024b57776e5da68a00be3d80d93
+  drivers/platform/x86/lenovo/ideapad-laptop.h
+    sha256: 370cc526f52294dcde8c154ffb8d8f1d229826a64b615147477d01d4bf682465
+
+These files are kept verbatim; integration/ideapad/{bridge,delegation}.patch
+are applied at build time with --fuzz=0. ideapad-compat.h provides a minimal
+LINUX_VERSION_CODE < 7.3.6 compatibility fallback for the exclusive AML helpers.
