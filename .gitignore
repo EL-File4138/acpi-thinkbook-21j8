@@ -17,6 +17,9 @@
 .profile-transaction-test
 .power-test
 .power-transport-test
+daemon/thinkbook-21j8d
+daemon/thinkbookctl
+daemon/.controller-core-test
 /integration/ideapad/ideapad-laptop.c
 /integration/ideapad/ideapad-laptop.h
 /integration/ideapad/ideapad-compat.h

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>ThinkBook 21J8 Linux Controller</vendor>
+  <vendor_url>https://github.com/EL-File4138/acpi-thinkbook-21j8</vendor_url>
+
+  <action id="io.github.el_file4138.ThinkBook21J8.control-fans">
+    <description>Control ThinkBook 21J8 fan targets and curves</description>
+    <message>Authentication is required to change ThinkBook 21J8 fan control.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.el_file4138.ThinkBook21J8.control-policy">
+    <description>Change ThinkBook 21J8 platform profile and DYTC policy</description>
+    <message>Authentication is required to change ThinkBook 21J8 thermal policy.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.el_file4138.ThinkBook21J8.control-power">
+    <description>Set ThinkBook 21J8 CPU power limits (CPL1/CPL2)</description>
+    <message>Authentication is required to change ThinkBook 21J8 power limits.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.el_file4138.ThinkBook21J8.reconcile">
+    <description>Reconcile or recover ThinkBook 21J8 controller ownership</description>
+    <message>Authentication is required to reconcile ThinkBook 21J8 controller state.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.el_file4138.ThinkBook21J8.manage-configuration">
+    <description>Save or clear persistent ThinkBook 21J8 controller configuration</description>
+    <message>Authentication is required to modify /etc/thinkbook-21j8/controller.json.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

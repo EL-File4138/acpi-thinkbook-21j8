@@ -44,6 +44,10 @@ FILES=(
     integration/ideapad/bridge.patch
     integration/ideapad/delegation.patch
     integration/ideapad/thinkbook-bridge.h
+    integration/dbus/io.github.el_file4138.ThinkBook21J8.conf
+    integration/dbus/io.github.el_file4138.ThinkBook21J8.service
+    integration/dbus/io.github.el_file4138.ThinkBook21J8.policy
+    integration/systemd/thinkbook-21j8-dbus.service
     integration/systemd/thinkbook-21j8-restore.service
     integration/systemd/thinkbook-21j8-sleep
     packaging/ideapad-upstream/.kernel-version
@@ -51,11 +55,13 @@ FILES=(
     packaging/ideapad-upstream/ideapad-compat.h
     packaging/ideapad-upstream/ideapad-laptop.c
     packaging/ideapad-upstream/ideapad-laptop.h
-    tools/controller_config.py
-    tools/controller_restore.py
-    tools/test_controller_config.py
-    tools/test_controller_restore.py
+    daemon/controller_core.h
+    daemon/controller_core.c
+    daemon/controller_core_test.c
+    daemon/thinkbook-21j8d.c
+    daemon/thinkbookctl.c
     docs/CONTROLLER_CONFIGURATION.md
+    docs/DBUS_CONTROL_ABI.md
     docs/FAN_CONTROL_ABI.md
     docs/HARDWARE_FACTS.md
     docs/INVESTIGATION.md

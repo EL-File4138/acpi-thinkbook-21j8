@@ -20,18 +20,30 @@ IDEAPAD_SOURCE ?= $(CURDIR)/packaging/ideapad-upstream
 endif
 ALLOW_SOURCE_MISMATCH ?= 0
 HOSTCC ?= cc
+PKG_CONFIG ?= pkg-config
+DAEMON_CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Werror $(CFLAGS) $(shell $(PKG_CONFIG) --cflags libsystemd)
+DAEMON_LDFLAGS ?= $(LDFLAGS) $(shell $(PKG_CONFIG) --libs libsystemd)
 
-.PHONY: all clean test test-core test-tools test-ideapad
+.PHONY: all daemon clean test test-core test-daemon test-tools test-ideapad
 
 all:
 	$(MAKE) -C integration/ideapad KDIR=$(KDIR) SOURCE=$(IDEAPAD_SOURCE) ALLOW_SOURCE_MISMATCH=$(ALLOW_SOURCE_MISMATCH)
 	$(MAKE) -C $(KDIR) M=$(CURDIR) modules
 
+daemon: daemon/thinkbook-21j8d daemon/thinkbookctl
+
+daemon/thinkbook-21j8d: daemon/thinkbook-21j8d.c daemon/controller_core.c daemon/controller_core.h
+	$(HOSTCC) $(DAEMON_CFLAGS) daemon/thinkbook-21j8d.c daemon/controller_core.c -o $@ $(DAEMON_LDFLAGS)
+
+daemon/thinkbookctl: daemon/thinkbookctl.c daemon/controller_core.c daemon/controller_core.h
+	$(HOSTCC) $(DAEMON_CFLAGS) daemon/thinkbookctl.c daemon/controller_core.c -o $@ $(DAEMON_LDFLAGS)
+
 clean:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) clean
 	$(MAKE) -C integration/ideapad KDIR=$(KDIR) clean
 	rm -f .control-test .transaction-test .supervisor-test .policy-test \
-		.profile-transaction-test .power-test .power-transport-test
+		.profile-transaction-test .power-test .power-transport-test \
+		daemon/thinkbook-21j8d daemon/thinkbookctl daemon/.controller-core-test
 
 test-core:
 	$(HOSTCC) -std=c11 -Wall -Wextra -Werror -pedantic production/control.c production/control_test.c -o .control-test
@@ -49,10 +61,15 @@ test-core:
 	$(HOSTCC) -std=c11 -Wall -Wextra -Werror -pedantic production/power_transport.c production/power_transport_test.c -o .power-transport-test
 	./.power-transport-test
 
+test-daemon: daemon
+	$(HOSTCC) $(DAEMON_CFLAGS) daemon/controller_core.c daemon/controller_core_test.c -o daemon/.controller-core-test $(DAEMON_LDFLAGS)
+	./daemon/.controller-core-test
+	bash daemon/test_dbus_e2e.sh
+
 test-tools:
 	python3 -B -m unittest discover -s tools -p 'test_*.py' -v
 
 test-ideapad:
 	$(MAKE) -C integration/ideapad check
 
-test: test-core test-tools test-ideapad
+test: test-core test-daemon test-tools test-ideapad

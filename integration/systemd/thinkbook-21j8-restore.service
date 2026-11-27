@@ -6,7 +6,7 @@ After=systemd-udevd.service systemd-modules-load.service systemd-suspend.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 -B /usr/libexec/thinkbook-21j8/controller_restore.py --wait-seconds 15
+ExecStart=/usr/bin/thinkbookctl restore --wait-seconds 15
 # Do not kill a process in an uncancellable firmware call and claim recovery.
 TimeoutStartSec=infinity
 User=root

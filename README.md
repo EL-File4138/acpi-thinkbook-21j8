@@ -1,8 +1,8 @@
 # ThinkBook 21J8 Linux Controller
 
-Out-of-tree Linux kernel controller and userspace integration for the Lenovo ThinkBook 16p Gen 4 (product `21J8`, board `LNVNB161216`, BIOS `LRCN52WW`, EC `1.46`).
+Out-of-tree Linux kernel controller and C userspace D-Bus daemon/CLI for the Lenovo ThinkBook 16p Gen 4 (product `21J8`, board `LNVNB161216`, BIOS `LRCN52WW`, EC `1.46`).
 
-The controller unifies fan telemetry and control, five-choice platform-profile and DYTC/SUBE policy management, and CPU-package power-limit (CPL1/CPL2) control under one serialized kernel driver (`thinkbook_21j8.ko`) paired with a bridged `ideapad-laptop.ko`.
+The controller unifies fan telemetry and control, five-choice platform-profile and DYTC/SUBE policy management, and CPU-package power-limit (CPL1/CPL2) control under one serialized kernel driver (`thinkbook_21j8.ko`) paired with a bridged `ideapad-laptop.ko`, exposed to normal desktop users and GUIs through a Polkit-authorized `sd-bus` system daemon (`thinkbook-21j8d`) and `thinkbookctl` CLI.
 
 ## Target Platform and Kernel Requirements
 
@@ -12,28 +12,31 @@ The controller unifies fan telemetry and control, five-choice platform-profile a
 ## Repository Layout
 
 - `production/`: `thinkbook_21j8.ko` kernel module sources and host C unit tests (`control`, `transaction`, `supervisor`, `policy`, `profile_transaction`, `power`, `power_transport`).
+- `daemon/`: Pure C `libsystemd` (`sd-bus`/`sd-event`/`sd-json`) userspace controller core, `thinkbook-21j8d` D-Bus daemon, `thinkbookctl` CLI/restorer, C unit tests, and private-bus end-to-end test.
+- `integration/dbus/`: System D-Bus policy, bus-activation unit, and Polkit action definitions for `io.github.el_file4138.ThinkBook21J8`.
 - `integration/ideapad/`: `bridge.patch`, `delegation.patch`, `thinkbook-bridge.h`, and structural tests for the bridged `ideapad-laptop.ko`.
-- `integration/systemd/`: Opt-in `thinkbook-21j8-restore.service` and `thinkbook-21j8-sleep` hook.
+- `integration/systemd/`: `thinkbook-21j8-dbus.service`, opt-in `thinkbook-21j8-restore.service`, and `thinkbook-21j8-sleep` hook.
 - `packaging/ideapad-upstream/`: Verbatim upstream `v7.3.6` `ideapad-laptop.{c,h}` sources and pre-7.3.6 compatibility macros.
 - `packaging/rpm/`: Release tarball builder and Fedora RPM / `akmod` specs (`thinkbook-21j8`, `thinkbook-21j8-kmod`).
-- `tools/`: Userspace configuration validator/applier (`controller_config.py`), one-shot restoration helper (`controller_restore.py`), and host tests.
-- `docs/`: Hardware fact basis, investigation timeline, and sysfs/userspace interface specifications.
+- `tools/`: Build-time kernel-glue and SUBE verification tests.
+- `docs/`: Hardware fact basis, investigation timeline, and sysfs/D-Bus/userspace interface specifications.
 
 ## Building and Testing
 
-Run all offline unit, glue, and structural tests:
+Run all offline kernel-core, C daemon/CLI, D-Bus end-to-end, glue, and structural tests:
 
 ```sh
 make test
 ```
 
-Build both kernel modules (`integration/ideapad/ideapad-laptop.ko` and `thinkbook_21j8.ko`) against the running kernel headers:
+Build both kernel modules (`integration/ideapad/ideapad-laptop.ko` and `thinkbook_21j8.ko`) against the running kernel headers, and build the C daemon and CLI (`daemon/thinkbook-21j8d`, `daemon/thinkbookctl`):
 
 ```sh
 make
+make daemon
 ```
 
-The default build uses `packaging/ideapad-upstream/` and checks its version against `KDIR`. To build against a different kernel source tree, pass `KERNEL_SRC=/path/to/linux-X.Y.Z` (or `ALLOW_SOURCE_MISMATCH=1` when using the bundled `v7.3.6` source on an API-compatible kernel).
+The default kernel build uses `packaging/ideapad-upstream/` and checks its version against `KDIR`. To build against a different kernel source tree, pass `KERNEL_SRC=/path/to/linux-X.Y.Z` (or `ALLOW_SOURCE_MISMATCH=1` when using the bundled `v7.3.6` source on an API-compatible kernel).
 
 ## Fedora Packaging (`akmod`)
 
@@ -45,7 +48,7 @@ packaging/rpm/build-tarball.sh 0.1.0
 (cd packaging/rpm/thinkbook-21j8-kmod && fedpkg --release f45 mockbuild)
 ```
 
-Installing `thinkbook-21j8` and `akmod-thinkbook-21j8` installs `/usr/lib/depmod.d/thinkbook-21j8.conf` (`override ideapad-laptop * extra/thinkbook-21j8`), builds and MOK-signs both modules via `akmods`, and keeps `thinkbook-21j8-restore.service` disabled by default.
+Installing `thinkbook-21j8` and `akmod-thinkbook-21j8` installs `/usr/lib/depmod.d/thinkbook-21j8.conf` (`override ideapad-laptop * extra/thinkbook-21j8`), `thinkbook-21j8d`, `thinkbookctl`, D-Bus/Polkit policies, builds and MOK-signs both modules via `akmods`, and keeps `thinkbook-21j8-restore.service` disabled by default.
 
 ## Runtime Activation
 
@@ -56,7 +59,7 @@ Installing `thinkbook-21j8` and `akmod-thinkbook-21j8` installs `/usr/lib/depmod
 options thinkbook_21j8 enable_control=1
 ```
 
-Optional boot and post-resume restoration requires an explicit root-owned configuration at `/etc/thinkbook-21j8/controller.json` and enabling `thinkbook-21j8-restore.service`. See `docs/CONTROLLER_CONFIGURATION.md` for schema and staging behavior.
+Once installed, unprivileged desktop users and GUIs can query and control the driver via `thinkbookctl` or D-Bus (`io.github.el_file4138.ThinkBook21J8`), authorized through Polkit. Optional boot and post-resume restoration requires an explicit root-owned configuration at `/etc/thinkbook-21j8/controller.json` and enabling `thinkbook-21j8-restore.service`.
 
 ## Documentation
 
@@ -68,9 +71,10 @@ Optional boot and post-resume restoration requires an explicit root-owned config
 
 ### Interfaces
 
+- `docs/DBUS_CONTROL_ABI.md`: System D-Bus `Controller1` interface, Polkit actions, and `thinkbookctl` CLI.
 - `docs/FAN_CONTROL_ABI.md`: `thinkbook_21j8` hwmon telemetry, manual/timed/curve fan control, and supervision contract.
 - `docs/POLICY_CONTROL_ABI.md`: Delegated 5-choice `platform_profile`, `policy_request` overlays, SUBE backend, and reconciliation.
 - `docs/POWER_CONTROL_ABI.md`: Qualified CPL1/CPL2 power-limit observation, `power_request`, ownership, and reconciliation.
-- `docs/CONTROLLER_CONFIGURATION.md`: JSON desired-state schema, `controller_config.py` CLI, and `controller_restore.py` / systemd integration.
+- `docs/CONTROLLER_CONFIGURATION.md`: JSON desired-state schema, staged application, and systemd restoration integration.
 - `integration/ideapad/README.md`: Internal kernel bridge locking and delegation contract between `ideapad-laptop` and `thinkbook_21j8`.
-- `integration/systemd/README.md`: Systemd restoration unit and sleep-hook behavior.
+- `integration/systemd/README.md`: Systemd daemon, restoration unit, and sleep-hook behavior.
