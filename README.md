@@ -1,145 +1,76 @@
-# ThinkBook 16p Gen 4 thermal validation
+# ThinkBook 21J8 Linux Controller
 
-Machine-specific Linux reverse engineering and validation for Lenovo product
-`21J8`, board `LNVNB161216`, BIOS `LRCN52WW`.
+Out-of-tree Linux kernel controller and userspace integration for the Lenovo ThinkBook 16p Gen 4 (product `21J8`, board `LNVNB161216`, BIOS `LRCN52WW`, EC `1.46`).
 
-## Active workspace
+The controller unifies fan telemetry and control, five-choice platform-profile and DYTC/SUBE policy management, and CPU-package power-limit (CPL1/CPL2) control under one serialized kernel driver (`thinkbook_21j8.ko`) paired with a bridged `ideapad-laptop.ko`.
 
-- `thinkbook_wmi_fan.c`: maintained read-only hwmon prototype.
-- `thinkbook_validation.c`: temporary fixed-action validation backend, used only
-  through the provenance-bound validation harness.
-- `tools/validation_core.py`: durable stages 00-09 state machine.
-- `tools/validation_harness.py`: command-line entry point.
-- `tools/capture_auto_reset.py`: telemetry collector.
-- `tools/test_validation_harness.py`: testbench tests.
-- `VALIDATION_PLAN.md`: authorized workflow and safety contract.
-- `DRIVER_PLAN.md`: production driver architecture, delivery phases, and
-  remaining evidence gates.
-- `docs/INVESTIGATION.md`: detailed historical investigation narrative.
-- `evidence/README.md`: pointer to archived raw experiments and distilled facts.
-- `ARCHIVE_INDEX.md`: location and status of archived raw investigation data.
+## Target Platform and Kernel Requirements
 
-## Driver scope conclusion
+- **Hardware**: `LENOVO` / `21J8` / `LNVNB161216` / BIOS `LRCN52WW` / EC `1.46`. Both modules enforce this exact DMI tuple and fail closed (`-ENODEV` or stock distro fallback) on any other machine or firmware release.
+- **Kernel**: Stock Linux `7.3.6+` (tested on Fedora 45 `7.3.6-300.fc45.x86_64`). Linux `7.3.6` includes upstream commit `b66621ad2a8fb553c4cb75b9d69fead4f0532933`, which resolves the in-tree `platform_profile` registration/removal locking deadlock; no custom kernel build is needed.
 
-The completed investigation supports a three-layer platform driver. The
-maximum-cooling control is the safest first writable fan milestone, not the
-complete driver scope.
+## Repository Layout
 
-### 1. Canonical platform profiles
+- `production/`: `thinkbook_21j8.ko` kernel module sources and host C unit tests (`control`, `transaction`, `supervisor`, `policy`, `profile_transaction`, `power`, `power_transport`).
+- `integration/ideapad/`: `bridge.patch`, `delegation.patch`, `thinkbook-bridge.h`, and structural tests for the bridged `ideapad-laptop.ko`.
+- `integration/systemd/`: Opt-in `thinkbook-21j8-restore.service` and `thinkbook-21j8-sleep` hook.
+- `packaging/ideapad-upstream/`: Verbatim upstream `v7.3.6` `ideapad-laptop.{c,h}` sources and pre-7.3.6 compatibility macros.
+- `packaging/rpm/`: Release tarball builder and Fedora RPM / `akmod` specs (`thinkbook-21j8`, `thinkbook-21j8-kmod`).
+- `tools/`: Userspace configuration validator/applier (`controller_config.py`), one-shot restoration helper (`controller_restore.py`), and host tests.
+- `docs/`: Hardware fact basis, investigation timeline, and sysfs/userspace interface specifications.
 
-The driver should expose one coherent `platform_profile` owner with this map:
+## Building and Testing
 
-| Linux-facing profile | Firmware state |
-|---|---|
-| `low-power` | MMC mode 3 / FCMO 2 |
-| `quiet` | VAQM / FCMO 4 |
-| `balanced` | DYTC default / FCMO 0 |
-| `balanced-performance` | MMC mode 2, SUBE 0 / FCMO 1 |
-| `performance` | MMC mode 2, SUBE 1 / FCMO 0x0b |
+Run all offline unit, glue, and structural tests:
 
-All five mappings are supported by the kernel profile enum and have direct
-hardware evidence: the three standard modes, Auto Quiet, and the SUBE
-round-trip were exercised. This should extend or coordinate with
-`ideapad_laptop`, not register a second competing profile owner.
-
-### 2. Independent policy overlays
-
-The platform also contains orthogonal policy controls:
-
-- gaming mode;
-- benchmark mode;
-- iEPM and other intelligent modes;
-- BIOS enhanced-performance state;
-- GPU and power-related controls and diagnostics.
-
-These belong outside the canonical profile selector because they represent
-additional policy dimensions. The SUBE enhancement is hardware-validated and
-is used internally to distinguish `balanced-performance` from `performance`.
-Gaming, benchmark, iEPM, and several GPU/power controls are statically mapped
-but still require fixed-action hardware validation before becoming writable.
-Until then they should be read-only diagnostics or omitted.
-
-### 3. Direct hardware controls
-
-The hwmon-facing layer should provide:
-
-- fan RPM targets through MBV `0x61` and `0x62`;
-- driver-tracked manual ownership after `0x61`/`0x62`, with global
-  return-to-automatic through MBV `0x64`;
-- fan tachometers and seven temperature channels;
-- firmware policy and recovery diagnostics.
-
-The hardware proves independent fan targeting, combined targeting, 4400/4600
-RPM operation, global automatic restoration, and the two bounded 3000/4600 RPM
-transactions. The native control unit is RPM, not PWM duty. Because `0x64`
-restores both channels, independent per-fan automatic-mode switches would be
-misleading.
-
-The default production policy must still be conservative: exact DMI/BIOS
-gating, one serialized owner, no writes on probe, a kernel recovery lease,
-global reset on errors and lifecycle transitions, and rejection of zero, raw
-payloads, command `0x46`, private `777...` setters, and unreviewed targets.
-Persistent low targets and arbitrary userspace curves remain opt-in
-experimental behavior until their safety policy is explicitly defined.
-
-Manual mode bypasses the identified EC automatic overtemperature and
-sensor-failure fan escalation. WMI/ACPICA calls are also uncancellable, so no
-software lease can guarantee recovery from a kernel hang or blocked firmware
-call. These limitations constrain the direct-control policy; they do not reduce
-the platform driver to a single maximum-cooling button.
-
-## Build
-
-The build modes are mutually exclusive:
-
-```bash
-make clean && make                 # read-only hwmon module
-make clean && make VALIDATION=1    # validation backend only
+```sh
+make test
 ```
 
-Kernel modules are generated artifacts and are not committed. Both exact,
-signed modules must exist before creating a full-run authorization record.
+Build both kernel modules (`integration/ideapad/ideapad-laptop.ko` and `thinkbook_21j8.ko`) against the running kernel headers:
 
-## Testbench checks
-
-```bash
-uvx ruff check tools/validation_core.py tools/validation_harness.py \
-  tools/capture_auto_reset.py tools/test_validation_harness.py
-uvx ruff format --check tools/validation_core.py tools/validation_harness.py \
-  tools/capture_auto_reset.py tools/test_validation_harness.py
-uv run -m unittest tools.test_validation_harness
+```sh
+make
 ```
 
-## Execution status
+The default build uses `packaging/ideapad-upstream/` and checks its version against `KDIR`. To build against a different kernel source tree, pass `KERNEL_SRC=/path/to/linux-X.Y.Z` (or `ALLOW_SOURCE_MISMATCH=1` when using the bundled `v7.3.6` source on an API-compatible kernel).
 
-The backend and harness readiness blockers are closed for a fresh schema-4 run:
+## Fedora Packaging (`akmod`)
 
-- both exact modules are signed by the enrolled akmods MOK for kernel
-  `7.1.5-200.fc44.x86_64`;
-- the validation backend passed inert hwmon/status/load/unload testing without
-  writing its `action` node;
-- the testbench passes 108 tests and the installed resume package runs under
-  isolated Python;
-- stages 00-07 have passed in a continuous run; separate lifecycle testing
-  confirms suspend/reboot recovery and high-only S5 shutdown recovery;
-- both fixed Stage 09 3000/4600 RPM orientations completed with `0xAC` reset
-  acknowledgements and bounded reset-attempt scheduling;
-- the read-only module is restored and remains the normal loaded driver.
+Build the source tarball and Fedora RPMs with `fedpkg` and `mock`:
 
-No state-changing stage starts without a fresh manifest-bound
-`authorize-full` confirmation. A normal full run pauses for AC disconnect,
-AC reconnect, and S5 power-on checkpoints. A Stage 08-waived run has only the
-two AC checkpoints.
+```sh
+packaging/rpm/build-tarball.sh 0.1.0
+(cd packaging/rpm/thinkbook-21j8 && fedpkg --release f45 mockbuild)
+(cd packaging/rpm/thinkbook-21j8-kmod && fedpkg --release f45 mockbuild)
+```
 
-Use `init-stage08-waived` instead of `init` only when the operator deliberately
-accepts the separately recorded lifecycle evidence and wants a later run to
-execute stages 00-07 and 09 without repeating Stage 08. The waiver is explicit
-in both the manifest and authorization summary.
+Installing `thinkbook-21j8` and `akmod-thinkbook-21j8` installs `/usr/lib/depmod.d/thinkbook-21j8.conf` (`override ideapad-laptop * extra/thinkbook-21j8`), builds and MOK-signs both modules via `akmods`, and keeps `thinkbook-21j8-restore.service` disabled by default.
 
-WMI/ACPICA calls are not cancellable, so a kernel timer can schedule a reset
-attempt by a deadline but cannot guarantee reset completion by it. This is a
-fundamental residual risk, especially for the optional low-target stage.
+## Runtime Activation
 
-Never use the private `777...` setters or EC command `0x46`. They caused a
-latched coordinated fan state that survived S5. The constrained backend uses
-only fixed reviewed actions and the MBV global automatic reset command.
+`thinkbook_21j8.ko` loads read-only by default (`enable_control=0`). To allow writable fan, policy, and power controls across boots, add:
+
+```text
+# /etc/modprobe.d/thinkbook-21j8.conf
+options thinkbook_21j8 enable_control=1
+```
+
+Optional boot and post-resume restoration requires an explicit root-owned configuration at `/etc/thinkbook-21j8/controller.json` and enabling `thinkbook-21j8-restore.service`. See `docs/CONTROLLER_CONFIGURATION.md` for schema and staging behavior.
+
+## Documentation
+
+### Fact Basis and Provenance
+
+- `docs/HARDWARE_FACTS.md`: Firmware interfaces, register/WMI mappings, EC safety behavior, and hardware bounds used by the implementation.
+- `docs/INVESTIGATION.md`: Chronological record of firmware analysis and live hardware experiments with archived evidence hashes.
+- `ARCHIVE_INDEX.md`: Layout of the local gitignored `archive/investigation/` raw evidence tree.
+
+### Interfaces
+
+- `docs/FAN_CONTROL_ABI.md`: `thinkbook_21j8` hwmon telemetry, manual/timed/curve fan control, and supervision contract.
+- `docs/POLICY_CONTROL_ABI.md`: Delegated 5-choice `platform_profile`, `policy_request` overlays, SUBE backend, and reconciliation.
+- `docs/POWER_CONTROL_ABI.md`: Qualified CPL1/CPL2 power-limit observation, `power_request`, ownership, and reconciliation.
+- `docs/CONTROLLER_CONFIGURATION.md`: JSON desired-state schema, `controller_config.py` CLI, and `controller_restore.py` / systemd integration.
+- `integration/ideapad/README.md`: Internal kernel bridge locking and delegation contract between `ideapad-laptop` and `thinkbook_21j8`.
+- `integration/systemd/README.md`: Systemd restoration unit and sleep-hook behavior.
