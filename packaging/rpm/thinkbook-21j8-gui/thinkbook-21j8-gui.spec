@@ -57,6 +57,7 @@ export CARGO_HOME="$PWD/.cargo-home"
 cargo test --release --offline --locked
 
 %files -f %{name}.lang
+%license LICENSE
 %{_bindir}/thinkbook-21j8-gui
 %{_datadir}/applications/io.github.el_file4138.ThinkBook21J8.desktop
 %{_datadir}/icons/hicolor/scalable/apps/io.github.el_file4138.ThinkBook21J8.svg

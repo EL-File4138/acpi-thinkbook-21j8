@@ -55,6 +55,7 @@ for rel in "${FILES[@]}"; do
     install -d "$STAGE/$(dirname "$rel")"
     cp -p "$ROOT/gui/$rel" "$STAGE/$rel"
 done
+cp -p "$ROOT/LICENSE" "$STAGE/LICENSE"
 
 tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \
     -C "$TMPDIR" -czf "$TMPDIR/$SRC_TARBALL" "$PREFIX"

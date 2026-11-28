@@ -80,6 +80,7 @@ cc -std=c11 -O2 -Wall -Wextra -Werror $CFLAGS $(pkg-config --cflags libsystemd) 
 %systemd_postun thinkbook-21j8-restore.service
 
 %files
+%license LICENSE
 %doc README.md
 %doc docs/CONTROLLER_CONFIGURATION.md
 %doc docs/DBUS_CONTROL_ABI.md

@@ -21,6 +21,7 @@ mkdir -p "$STAGE"
 
 # Strict release allowlist: never include archive/, .git/, or build/test scratch artifacts.
 FILES=(
+    LICENSE
     Makefile
     README.md
     production/control.c
