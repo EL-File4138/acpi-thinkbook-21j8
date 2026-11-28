@@ -76,7 +76,7 @@ All properties on `Controller1` are read-only and emit `PropertiesChanged`:
 ### Platform Profile and DYTC/SUBE Policy
 
 - `SetPlatformProfile(s profile)`: writes `base=<profile>` to `policy_request` (`low-power`, `quiet`, `balanced`, `balanced-performance`, `performance`). Because `thinkbook_21j8` coordinates through `ideapad_tb21j8_transaction`, `/sys/firmware/acpi/platform_profile` updates and notifies subscribers.
-- `SetPolicy(a{sv} request)`: validates and submits a composed `policy_request` dictionary. Allowed keys: `base` (`s`), `vstp`, `vapm`, `vaqm`, `viep`, `vibs`, `gaming`, `sube` (`b` or `u` `0..1`), `intelligent` (`u` `0..2`). Contradictory combinations (`vaqm=1` with `base=quiet`, `intelligent=2` with `base=performance`) are rejected before writing.
+- `SetPolicy(a{sv} request)`: validates and submits a composed `policy_request` dictionary. Allowed keys: `base` (`s`), `vstp`, `vapm`, `vaqm`, `viep`, `vibs`, `gaming`, `sube` (`b` or `u` `0..1`), `intelligent` (`u` `0..2`). Contradictory combinations (explicit `vaqm` with `base`, `sube=0` with `base=performance`, `sube=1` with `base=balanced-performance`, or `intelligent=1|2` with `base=quiet`, `vaqm=1`, or `vapm=1`) are rejected before writing.
 - `ReconcilePolicy()`: writes `adopt` to `policy_reconcile` to clear `policy_dirty` and adopt current firmware state.
 - `RecoverPolicy()`: writes `recover=1` to `policy_request` (requires `enable_control=1` and `policy_dirty=0`).
 

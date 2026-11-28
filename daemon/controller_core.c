@@ -287,16 +287,29 @@ int tb21j8_validate_policy_req(const struct tb21j8_policy_req *req,
 			       "intelligent must be 0, 1, or 2");
 		return -EINVAL;
 	}
-	if (req->has_base && strcmp(req->base, "quiet") == 0 &&
-	    req->has_vaqm && req->vaqm == 1) {
+	if (req->has_base && req->has_vaqm) {
 		tb21j8_err_set(err, TB21J8_ERR_INVALID_ARGUMENT,
-			       "vaqm=1 conflicts with base=quiet");
+			       "vaqm cannot be combined with base profile (base owns VAQM)");
 		return -EINVAL;
 	}
 	if (req->has_base && strcmp(req->base, "performance") == 0 &&
-	    req->has_intelligent && req->intelligent == 2) {
+	    req->has_sube && req->sube == 0) {
 		tb21j8_err_set(err, TB21J8_ERR_INVALID_ARGUMENT,
-			       "intelligent=2 conflicts with base=performance");
+			       "sube=0 conflicts with base=performance");
+		return -EINVAL;
+	}
+	if (req->has_base && strcmp(req->base, "balanced-performance") == 0 &&
+	    req->has_sube && req->sube == 1) {
+		tb21j8_err_set(err, TB21J8_ERR_INVALID_ARGUMENT,
+			       "sube=1 conflicts with base=balanced-performance");
+		return -EINVAL;
+	}
+	if (req->has_intelligent && req->intelligent >= 1 &&
+	    ((req->has_base && strcmp(req->base, "quiet") == 0) ||
+	     (req->has_vaqm && req->vaqm == 1) ||
+	     (req->has_vapm && req->vapm == 1))) {
+		tb21j8_err_set(err, TB21J8_ERR_INVALID_ARGUMENT,
+			       "intelligent mode conflicts with quiet/VAQM or VAPM");
 		return -EINVAL;
 	}
 	return 0;

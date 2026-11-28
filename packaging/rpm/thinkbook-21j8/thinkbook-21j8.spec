@@ -1,6 +1,6 @@
 Name:           thinkbook-21j8
 Version:        0.1.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Userspace D-Bus daemon, CLI, and systemd integration for ThinkBook 21J8 controller
 
 License:        GPL-2.0-only
@@ -101,6 +101,9 @@ cc -std=c11 -O2 -Wall -Wextra -Werror $CFLAGS $(pkg-config --cflags libsystemd) 
 %dir %attr(0750,root,root) %{_sysconfdir}/thinkbook-21j8
 
 %changelog
+* Sat Nov 28 2026 ThinkBook 21J8 Maintainers <noreply@localhost> - 0.1.0-3
+- Align policy conflict validation with DSDT and kernel executor rules
+
 * Fri Nov 27 2026 ThinkBook 21J8 Maintainers <noreply@localhost> - 0.1.0-2
 - Replace Python helpers with pure C sd-bus daemon (thinkbook-21j8d) and CLI (thinkbookctl)
 - Add system D-Bus and Polkit integration

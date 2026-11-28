@@ -154,13 +154,23 @@ static void test_json_validation(void)
 	const char *bad_power = "{\"schema\": 1, \"mode\": \"automatic\", \"power\": {\"limits\": [90, 80]}}";
 	assert(tb21j8_parse_config_json(bad_power, strlen(bad_power), &cfg, &err) < 0);
 
-	/* Quiet + vaqm=1 conflict rejected */
-	const char *bad_policy = "{\"schema\": 1, \"mode\": \"automatic\", \"policy\": {\"base\": \"quiet\", \"vaqm\": 1}}";
+	/* Base + explicit vaqm conflict rejected (base owns VAQM) */
+	const char *bad_policy = "{\"schema\": 1, \"mode\": \"automatic\", \"policy\": {\"base\": \"performance\", \"vaqm\": 1}}";
 	assert(tb21j8_parse_config_json(bad_policy, strlen(bad_policy), &cfg, &err) < 0);
+	const char *bad_quiet_vaqm = "{\"schema\": 1, \"mode\": \"automatic\", \"policy\": {\"base\": \"quiet\", \"vaqm\": 0}}";
+	assert(tb21j8_parse_config_json(bad_quiet_vaqm, strlen(bad_quiet_vaqm), &cfg, &err) < 0);
 
-	/* Performance + intelligent=2 conflict rejected */
-	const char *bad_intel = "{\"schema\": 1, \"mode\": \"automatic\", \"policy\": {\"base\": \"performance\", \"intelligent\": 2}}";
-	assert(tb21j8_parse_config_json(bad_intel, strlen(bad_intel), &cfg, &err) < 0);
+	/* Base + conflicting SUBE rejected */
+	const char *bad_perf_sube = "{\"schema\": 1, \"mode\": \"automatic\", \"policy\": {\"base\": \"performance\", \"sube\": 0}}";
+	assert(tb21j8_parse_config_json(bad_perf_sube, strlen(bad_perf_sube), &cfg, &err) < 0);
+	const char *bad_bp_sube = "{\"schema\": 1, \"mode\": \"automatic\", \"policy\": {\"base\": \"balanced-performance\", \"sube\": 1}}";
+	assert(tb21j8_parse_config_json(bad_bp_sube, strlen(bad_bp_sube), &cfg, &err) < 0);
+
+	/* Intelligent mode + quiet/VAQM or VAPM conflict rejected */
+	const char *bad_intel_quiet = "{\"schema\": 1, \"mode\": \"automatic\", \"policy\": {\"base\": \"quiet\", \"intelligent\": 1}}";
+	assert(tb21j8_parse_config_json(bad_intel_quiet, strlen(bad_intel_quiet), &cfg, &err) < 0);
+	const char *bad_intel_vapm = "{\"schema\": 1, \"mode\": \"automatic\", \"policy\": {\"vapm\": 1, \"intelligent\": 2}}";
+	assert(tb21j8_parse_config_json(bad_intel_vapm, strlen(bad_intel_vapm), &cfg, &err) < 0);
 
 	/* Unknown key rejected */
 	const char *extra_key = "{\"schema\": 1, \"mode\": \"automatic\", \"bogus\": 1}";
