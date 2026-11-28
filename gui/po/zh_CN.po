@@ -1411,3 +1411,27 @@ msgstr "风扇 2 转速"
 #: src/widgets/telemetry_chart.rs:249
 msgid "Collecting live telemetry…"
 msgstr "正在读取实时数据…"
+
+#: src/ui/window.rs:80
+msgid "Enable hardware write control"
+msgstr "开启硬件写入控制"
+
+#: src/ui/window.rs:138
+msgid "Enable Control"
+msgstr "开启控制"
+
+#: src/ui/window.rs:647
+msgid "Hardware write control enabled — click to switch to read-only"
+msgstr "已开启硬件写入控制 — 点击切换为只读模式"
+
+#: src/ui/window.rs:652
+msgid "Read-only mode — click to enable hardware write control"
+msgstr "只读模式 — 点击开启硬件写入控制"
+
+#: src/ui/window.rs:795
+msgid "Hardware write control enabled"
+msgstr "已开启硬件写入控制"
+
+#: src/ui/window.rs:797
+msgid "Switched to read-only mode (fans automatic)"
+msgstr "已切换为只读模式（风扇已恢复自动）"

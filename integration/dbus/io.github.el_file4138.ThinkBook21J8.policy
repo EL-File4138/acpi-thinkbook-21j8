@@ -45,6 +45,16 @@
     </defaults>
   </action>
 
+  <action id="io.github.el_file4138.ThinkBook21J8.toggle-control">
+    <description>Enable or disable ThinkBook 21J8 hardware write control</description>
+    <message>Authentication is required to toggle ThinkBook 21J8 hardware write control.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
   <action id="io.github.el_file4138.ThinkBook21J8.manage-configuration">
     <description>Save or clear persistent ThinkBook 21J8 controller configuration</description>
     <message>Authentication is required to modify /etc/thinkbook-21j8/controller.json.</message>

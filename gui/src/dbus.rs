@@ -152,6 +152,12 @@ impl ControllerClient {
         Ok(text)
     }
 
+    pub async fn set_control_enabled(&self, enabled: bool) -> Result<(), DbusError> {
+        let args = (enabled,).to_variant();
+        self.call_void("SetControlEnabled", Some(&args), AUTH_TIMEOUT_MS)
+            .await
+    }
+
     pub async fn set_fan_automatic(&self) -> Result<(), DbusError> {
         self.call_void("SetFanAutomatic", None, AUTH_TIMEOUT_MS)
             .await

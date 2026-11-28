@@ -1941,6 +1941,30 @@ int tb21j8_get_saved_config_json(const struct tb21j8_options *opts, char **out_j
 
 /* ---------- High-level write APIs ---------- */
 
+int tb21j8_set_control_enabled(const struct tb21j8_options *opts, bool enabled,
+			       struct tb21j8_err *err)
+{
+	int lock_fd = -1, r;
+	struct tb21j8_sysfs sysfs = { .dirfd = -1 };
+	const char *val = enabled ? "1\n" : "0\n";
+
+	if ((r = tb21j8_lock_acquire(opts, &lock_fd, err)) < 0)
+		return r;
+	if ((r = tb21j8_sysfs_open_unique(opts, 0.0, &sysfs, err)) < 0)
+		goto out;
+	r = tb21j8_sysfs_write(&sysfs, "fan_control_enabled", val, strlen(val));
+	if (r == -EACCES || r == -EROFS) {
+		tb21j8_err_set(err, TB21J8_ERR_FAILED,
+			       "fan_control_enabled is read-only in the loaded kernel module; update and reload thinkbook_21j8");
+	} else if (r < 0) {
+		tb21j8_err_from_errno(err, -r, "fan_control_enabled");
+	}
+out:
+	tb21j8_sysfs_close(&sysfs);
+	tb21j8_lock_release(lock_fd);
+	return r;
+}
+
 int tb21j8_set_fan_automatic(const struct tb21j8_options *opts, struct tb21j8_err *err)
 {
 	int lock_fd = -1, r;

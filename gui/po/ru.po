@@ -1411,3 +1411,27 @@ msgstr "Вент. 2 об/мин"
 #: src/widgets/telemetry_chart.rs:249
 msgid "Collecting live telemetry…"
 msgstr "Сбор телеметрии…"
+
+#: src/ui/window.rs:80
+msgid "Enable hardware write control"
+msgstr "Включить управление оборудованием"
+
+#: src/ui/window.rs:138
+msgid "Enable Control"
+msgstr "Включить управление"
+
+#: src/ui/window.rs:647
+msgid "Hardware write control enabled — click to switch to read-only"
+msgstr "Управление оборудованием включено — нажмите для режима «только чтение»"
+
+#: src/ui/window.rs:652
+msgid "Read-only mode — click to enable hardware write control"
+msgstr "Режим «только чтение» — нажмите, чтобы включить управление оборудованием"
+
+#: src/ui/window.rs:795
+msgid "Hardware write control enabled"
+msgstr "Управление оборудованием включено"
+
+#: src/ui/window.rs:797
+msgid "Switched to read-only mode (fans automatic)"
+msgstr "Переключено в режим «только чтение» (вентиляторы в авторежиме)"

@@ -119,6 +119,12 @@ grep -q '"platform_profile" : "performance"' <<<"${STATUS_JSON}"
 TEL_OUT="$("${CLI}" --session telemetry)"
 grep -q 'Fans: 2100 RPM, 2200 RPM' <<<"${TEL_OUT}"
 
+# 1b. Runtime control_enabled toggle
+"${CLI}" --session control off
+[ "$(cat "${HWMON0}/fan_control_enabled")" = "0" ]
+"${CLI}" --session control on
+[ "$(cat "${HWMON0}/fan_control_enabled")" = "1" ]
+
 # 2. Fan manual + timed + auto
 "${CLI}" --session fan set 3200 3400
 [ "$(cat "${HWMON0}/fan_targets")" = "3200 3400" ]

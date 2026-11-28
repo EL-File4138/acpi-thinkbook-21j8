@@ -23,6 +23,7 @@
 #define TB21J8_ACTION_CONTROL_POLICY "io.github.el_file4138.ThinkBook21J8.control-policy"
 #define TB21J8_ACTION_CONTROL_POWER "io.github.el_file4138.ThinkBook21J8.control-power"
 #define TB21J8_ACTION_RECONCILE     "io.github.el_file4138.ThinkBook21J8.reconcile"
+#define TB21J8_ACTION_TOGGLE_CONTROL "io.github.el_file4138.ThinkBook21J8.toggle-control"
 #define TB21J8_ACTION_MANAGE_CONFIG "io.github.el_file4138.ThinkBook21J8.manage-configuration"
 
 #define TB21J8_DEFAULT_HWMON_ROOT   "/sys/class/hwmon"
@@ -235,6 +236,8 @@ int tb21j8_get_status(const struct tb21j8_options *opts,
 int tb21j8_get_saved_config_json(const struct tb21j8_options *opts, char **out_json,
 				 struct tb21j8_err *err);
 
+int tb21j8_set_control_enabled(const struct tb21j8_options *opts, bool enabled,
+			       struct tb21j8_err *err);
 int tb21j8_set_fan_automatic(const struct tb21j8_options *opts, struct tb21j8_err *err);
 int tb21j8_set_fan_targets(const struct tb21j8_options *opts,
 			   uint32_t fan1_rpm, uint32_t fan2_rpm,

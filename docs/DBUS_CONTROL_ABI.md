@@ -31,6 +31,7 @@ Read-only properties, `GetStatus`, `GetTelemetry`, and `GetSavedConfiguration` r
 | `io.github.el_file4138.ThinkBook21J8.control-policy` | `SetPlatformProfile`, `SetPolicy` | `no` | `no` | `yes` |
 | `io.github.el_file4138.ThinkBook21J8.control-power` | `SetPowerLimits` | `no` | `no` | `yes` |
 | `io.github.el_file4138.ThinkBook21J8.reconcile` | `ReconcilePolicy`, `RecoverPolicy`, `ReconcilePower` | `no` | `no` | `yes` |
+| `io.github.el_file4138.ThinkBook21J8.toggle-control` | `SetControlEnabled` | `no` | `no` | `auth_admin_keep` |
 | `io.github.el_file4138.ThinkBook21J8.manage-configuration` | `ApplyConfiguration`, `SaveConfiguration`, `ClearConfiguration`, `RestoreConfiguration` | `no` | `no` | `auth_admin_keep` |
 
 Active local console sessions can adjust runtime fan, policy, and power controls without repeated password prompts, while remote or inactive sessions are denied and configuration management requires administrator authentication.
@@ -64,6 +65,10 @@ All properties on `Controller1` are read-only and emit `PropertiesChanged`:
   - `policy`: `platform_profile` (`s`), `platform_profile_choices` (`as`), `fcmo` (`u`), `sube` (`u`), `function` (`u`), `mode` (`u`), `flags_raw` (`u`), `flags` (`a{sb}` for `vstd`, `vfbc`, `vmyh`, `vstp`, `vapm`, `vaqm`, `viep`, `vibs`, `vaaa`, `vmmc`, `vaim`), `gaming` (`b`), `smyh` (`u`), `smmc` (`u`), `saim` (`u`), `dirty` (`b`), `operation_error` (`i`), `recovery_error` (`i`).
   - `power`: `qualified` (`b`), `limits_watts` (`au`), `owned` (`b`), `dirty` (`b`), `operation_error` (`i`), `observation_error` (`i`).
 - `GetSavedConfiguration() -> (s)`: returns formatted schema-1 JSON from `/etc/thinkbook-21j8/controller.json`, or `""` if no file exists.
+
+### Hardware Write Control Gate
+
+- `SetControlEnabled(b enabled)`: toggles runtime hardware write control by writing `1` or `0` to `fan_control_enabled` (Polkit action `toggle-control`, `auth_admin_keep`). Disabling control resets any active manual or curve fan override back to firmware automatic control.
 
 ### Fan Control
 
@@ -112,6 +117,8 @@ The `thinkbook-21j8` package installs `/usr/bin/thinkbookctl` as a native C clie
 thinkbookctl status
 thinkbookctl status --json
 thinkbookctl telemetry
+thinkbookctl control on
+thinkbookctl control off
 thinkbookctl fan auto
 thinkbookctl fan set 3200 3400
 thinkbookctl fan timed 3600 3800 300

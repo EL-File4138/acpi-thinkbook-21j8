@@ -26,6 +26,8 @@ struct AppCore {
     use_session_bus: bool,
     toast_overlay: adw::ToastOverlay,
     view_stack: adw::ViewStack,
+    control_btn: gtk4::ToggleButton,
+    syncing_control_btn: Cell<bool>,
     // Banners
     banner_daemon: adw::Banner,
     banner_unavailable: adw::Banner,
@@ -72,6 +74,13 @@ pub fn build_window(app: &adw::Application, use_session_bus: bool) -> adw::Appli
 
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&view_switcher));
+
+    let control_btn = gtk4::ToggleButton::builder()
+        .icon_name("changes-prevent-symbolic")
+        .tooltip_text(tr("Enable hardware write control"))
+        .sensitive(false)
+        .build();
+    header.pack_start(&control_btn);
 
     let primary_menu = gio::Menu::new();
     let prefs_section = gio::Menu::new();
@@ -126,6 +135,7 @@ pub fn build_window(app: &adw::Application, use_session_bus: bool) -> adw::Appli
     let banner_unavailable = adw::Banner::new(&tr("Controller driver not loaded"));
 
     let banner_readonly = adw::Banner::new(&tr("Read-only mode (enable_control=0)"));
+    banner_readonly.set_button_label(Some(&tr("Enable Control")));
 
     let banner_safety = adw::Banner::new(&tr("Thermal safety override active"));
     banner_safety.set_button_label(Some(&tr("Use Automatic")));
@@ -236,6 +246,8 @@ pub fn build_window(app: &adw::Application, use_session_bus: bool) -> adw::Appli
         use_session_bus,
         toast_overlay,
         view_stack,
+        control_btn,
+        syncing_control_btn: Cell::new(false),
         banner_daemon,
         banner_unavailable,
         banner_readonly,
@@ -293,6 +305,22 @@ pub fn build_window(app: &adw::Application, use_session_bus: bool) -> adw::Appli
     );
 
     // Wire header & banner buttons
+    {
+        let c = Rc::clone(&core);
+        core.control_btn.connect_toggled(move |btn| {
+            if c.syncing_control_btn.get() {
+                return;
+            }
+            let want = btn.is_active();
+            spawn_set_control_enabled(Rc::clone(&c), want);
+        });
+    }
+    {
+        let c = Rc::clone(&core);
+        core.banner_readonly.connect_button_clicked(move |_| {
+            spawn_set_control_enabled(Rc::clone(&c), true);
+        });
+    }
     {
         let c = Rc::clone(&core);
         refresh_btn.connect_clicked(move |_| {
@@ -617,6 +645,25 @@ fn render_all(core: &AppCore) {
     }
 
     let connected = daemon_err.is_none() && core.client.borrow().is_some();
+
+    core.syncing_control_btn.set(true);
+    core.control_btn
+        .set_active(connected && status.available && status.control_enabled);
+    if status.control_enabled {
+        core.control_btn.set_icon_name("changes-allow-symbolic");
+        core.control_btn.set_tooltip_text(Some(&tr(
+            "Hardware write control enabled — click to switch to read-only",
+        )));
+    } else {
+        core.control_btn.set_icon_name("changes-prevent-symbolic");
+        core.control_btn.set_tooltip_text(Some(&tr(
+            "Read-only mode — click to enable hardware write control",
+        )));
+    }
+    core.control_btn
+        .set_sensitive(connected && status.available && !busy);
+    core.syncing_control_btn.set(false);
+
     core.banner_unavailable
         .set_revealed(connected && !status.available);
     core.banner_readonly
@@ -760,6 +807,17 @@ where
             }
         }
         spawn_full_refresh(core, refresh_saved);
+    });
+}
+
+fn spawn_set_control_enabled(core: Rc<AppCore>, enabled: bool) {
+    let msg = if enabled {
+        tr("Hardware write control enabled")
+    } else {
+        tr("Switched to read-only mode (fans automatic)")
+    };
+    run_mutation(core, msg, false, move |client| async move {
+        client.set_control_enabled(enabled).await
     });
 }
 

@@ -303,6 +303,14 @@ static void test_sysfs_operations_and_restore(void)
 	write_file(attr_path, "0\n");
 	assert(tb21j8_set_fan_targets(&opts, 3000, 3000, &err) == -EPERM);
 	assert(strcmp(err.dbus_name, TB21J8_ERR_CONTROL_DISABLED) == 0);
+
+	/* Runtime enable_control toggle writes fan_control_enabled */
+	assert(tb21j8_set_control_enabled(&opts, true, &err) == 0);
+	read_file(attr_path, buf, sizeof(buf));
+	assert(strcmp(buf, "1\n") == 0);
+	assert(tb21j8_set_control_enabled(&opts, false, &err) == 0);
+	read_file(attr_path, buf, sizeof(buf));
+	assert(strcmp(buf, "0\n") == 0);
 }
 
 int main(void)

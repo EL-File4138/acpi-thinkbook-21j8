@@ -7,9 +7,13 @@ and supervision on the `thinkbook_21j8` hwmon device
 
 ## Activation and Ownership
 
-- The immutable module parameter `enable_control` defaults to `0` (read-only).
+- The module parameter `enable_control` defaults to `0` (read-only) at load time
+  and can be toggled at runtime by root via `fan_control_enabled` (`1`/`0`).
   Manual, PWM, timed, and curve activation writes require `enable_control=1`;
   explicit automatic reset (`automatic` / `pwmN_enable=2`) works regardless.
+  Disabling control (`echo 0 > fan_control_enabled`) while manual or curve fan
+  ownership may be active automatically issues a global firmware reset (`0x64`)
+  before clearing `enable_control`.
 - Probe never writes firmware setters or resets fans. Initial ownership reports
   `unknown` rather than guessing from tachometers.
 - Writes are root-only. All fan transactions, telemetry reads, monitor ticks,
@@ -33,7 +37,7 @@ and supervision on the `thinkbook_21j8` hwmon device
 | `fan_control` | RW | Accepts `automatic`, `manual`, `curve`, or `timed N` (`N` in `1..86400` s). Timed mode applies current targets and requests global automatic reset on expiry. Reads `automatic`, `manual` (including timed), `curve`, `unknown`, or `fault`. |
 | `fan_session_remaining_ms` | RO | Remaining timed-session milliseconds, or `0` for persistent/expired sessions. |
 | `fan1_applied`, `fan2_applied` | RO | Last acknowledged applied targets (including safety override), or `-1` when unavailable. |
-| `fan_control_enabled` | RO | `1` if `enable_control=1`, else `0`. |
+| `fan_control_enabled` | RW | Reads `1` if `enable_control=1`, else `0`. Root can write `1`/`0` (`true`/`false`, `y`/`n`) at runtime to enable or disable hardware writes; disabling resets manual fans back to firmware automatic control. |
 | `fan_safety_override` | RO | `1` while the latched 4600/4600 RPM thermal override is active. |
 | `fan_possibly_manual` | RO | `1` while firmware manual ownership may still be active (until ACK `0xac` from `0x64`). |
 | `fan_last_error`, `fan_recovery_error` | RO | Most recent operation and reset diagnostic errno (`0` when clean). |

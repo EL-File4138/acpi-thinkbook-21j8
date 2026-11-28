@@ -1411,3 +1411,27 @@ msgstr "Went. 2 RPM"
 #: src/widgets/telemetry_chart.rs:249
 msgid "Collecting live telemetry…"
 msgstr "Zbieranie telemetrii…"
+
+#: src/ui/window.rs:80
+msgid "Enable hardware write control"
+msgstr "Włącz sterowanie zapisem sprzętu"
+
+#: src/ui/window.rs:138
+msgid "Enable Control"
+msgstr "Włącz sterowanie"
+
+#: src/ui/window.rs:647
+msgid "Hardware write control enabled — click to switch to read-only"
+msgstr "Sterowanie sprzętem włączone — kliknij, aby przełączyć w tryb tylko do odczytu"
+
+#: src/ui/window.rs:652
+msgid "Read-only mode — click to enable hardware write control"
+msgstr "Tryb tylko do odczytu — kliknij, aby włączyć sterowanie sprzętem"
+
+#: src/ui/window.rs:795
+msgid "Hardware write control enabled"
+msgstr "Włączono sterowanie zapisem sprzętu"
+
+#: src/ui/window.rs:797
+msgid "Switched to read-only mode (fans automatic)"
+msgstr "Przełączono w tryb tylko do odczytu (wentylatory w trybie automatycznym)"

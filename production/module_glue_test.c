@@ -23,6 +23,8 @@ typedef uint64_t u64;
 #define min_t(t, a, b) min((t)(a), (t)(b))
 #define GFP_KERNEL 0
 #define THIS_MODULE NULL
+#define READ_ONCE(x) (x)
+#define WRITE_ONCE(x, v) ((x) = (v))
 
 struct device { void *data; };
 struct device_attribute { struct { const char *name; } attr; };
@@ -443,6 +445,39 @@ static void recovered_transaction_state(void)
 	assert(data.fan.mode == TB21J8_AUTOMATIC && !data.curve_mode && !references);
 }
 
+static void control_toggle(void)
+{
+	struct tb21j8_device data = fixture();
+	struct device dev = {&data};
+	const char *invalid[] = {"", "2", "1abc", "on", "off"};
+
+	for (unsigned int i = 0; i < ARRAY_SIZE(invalid); i++)
+		assert(fan_control_enabled_store(&dev, NULL, invalid[i], strlen(invalid[i])) == -EINVAL);
+	assert(enable_control);
+
+	/* Disabling control while fans are manual must reset fans to automatic. */
+	assert(fan_targets_store(&dev, NULL, "3000 3200", 9) == 9);
+	assert(data.fan.possibly_manual && references == 1);
+	assert(fan_control_enabled_store(&dev, NULL, "0\n", 2) == 2);
+	assert(!enable_control);
+	assert(data.fan.mode == TB21J8_AUTOMATIC && !data.fan.possibly_manual && !references);
+	assert(fan_targets_store(&dev, NULL, "3000 3200", 9) == -EPERM);
+	assert(policy_request_store(&dev, NULL, "base=balanced", 13) == -EPERM);
+
+	/* Blocked lifecycle rejects toggle without mutating state. */
+	data.suspended = true;
+	assert(fan_control_enabled_store(&dev, NULL, "1", 1) == -EBUSY);
+	assert(!enable_control);
+	data.suspended = false;
+
+	/* Re-enabling control restores write admission. */
+	assert(fan_control_enabled_store(&dev, NULL, "1", 1) == 1);
+	assert(enable_control);
+	assert(fan_targets_store(&dev, NULL, "2600 2800", 9) == 9);
+	assert(fan_control_store(&dev, NULL, "automatic", 9) == 9);
+	assert(!references);
+}
+
 int main(void)
 {
 	malformed_requests();
@@ -451,6 +486,7 @@ int main(void)
 	timed_sessions();
 	target_increase_grace();
 	recovered_transaction_state();
+	control_toggle();
 	puts("module glue tests passed");
 	return 0;
 }

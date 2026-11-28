@@ -395,6 +395,7 @@ static void usage(void)
 		"D-Bus commands:\n"
 		"  status [--json]\n"
 		"  telemetry [--json]\n"
+		"  control <on|off>\n"
 		"  fan auto\n"
 		"  fan set <fan1_rpm> <fan2_rpm>\n"
 		"  fan timed <fan1_rpm> <fan2_rpm> <duration_seconds>\n"
@@ -686,7 +687,28 @@ int main(int argc, char **argv)
 	sd_bus_message *reply = NULL;
 	int r = -EINVAL;
 
-	if (strcmp(cmd, "policy") == 0) {
+	if (strcmp(cmd, "control") == 0) {
+		int enabled = -1;
+		if (rem != 1) {
+			fprintf(stderr, "error: control requires <on|off>\n");
+			return 2;
+		}
+		if (strcmp(args[0], "on") == 0 || strcmp(args[0], "1") == 0 ||
+		    strcmp(args[0], "true") == 0)
+			enabled = 1;
+		else if (strcmp(args[0], "off") == 0 || strcmp(args[0], "0") == 0 ||
+			 strcmp(args[0], "false") == 0)
+			enabled = 0;
+		else {
+			fprintf(stderr, "error: expected on/off (or 1/0)\n");
+			return 2;
+		}
+		if (open_bus(session, &bus) < 0)
+			return 1;
+		r = sd_bus_call_method(bus, TB21J8_BUS_NAME, TB21J8_OBJECT_PATH,
+				       TB21J8_INTERFACE_NAME, "SetControlEnabled",
+				       &err, &reply, "b", enabled);
+	} else if (strcmp(cmd, "policy") == 0) {
 		if (rem == 1 && strcmp(args[0], "reconcile") == 0) {
 			if (open_bus(session, &bus) < 0)
 				return 1;

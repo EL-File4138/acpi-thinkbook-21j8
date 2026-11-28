@@ -4,7 +4,7 @@
 
 Name:           thinkbook-21j8-kmod
 Version:        0.1.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Kernel modules for Lenovo ThinkBook 21J8 thermal, policy, and power control
 
 License:        GPL-2.0-only
@@ -58,5 +58,8 @@ done
 %{?akmod_install}
 
 %changelog
+* Sat Nov 28 2026 ThinkBook 21J8 Maintainers <noreply@localhost> - 0.1.0-2
+- Allow root runtime toggling of fan_control_enabled with automatic fan reset on disable
+
 * Fri Nov 27 2026 ThinkBook 21J8 Maintainers <noreply@localhost> - 0.1.0-1
 - Initial akmod package for thinkbook_21j8 and bridged ideapad-laptop modules

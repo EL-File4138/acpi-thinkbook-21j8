@@ -147,7 +147,7 @@ static int power_call(void *context, unsigned int method, const unsigned int *in
 		return -ENODEV;
 	if (input) {
 		/* No setter path is reachable until qualified bounds are bound. */
-		if (!data->power.qualified || !enable_control)
+		if (!data->power.qualified || !READ_ONCE(enable_control))
 			return -EOPNOTSUPP;
 		if (method != 8 && method != 10)
 			return -EINVAL;
@@ -231,7 +231,7 @@ static ssize_t power_request_store(struct device *dev, struct device_attribute *
 	mutex_lock(&data->io_lock);
 	if (data->stopping || data->suspended)
 		ret = -EBUSY;
-	else if (!enable_control)
+	else if (!READ_ONCE(enable_control))
 		ret = -EPERM;
 	else if (data->fan.possibly_manual)
 		ret = -EBUSY;
@@ -503,7 +503,7 @@ static int apply_locked(struct tb21j8_device *data)
 	bool override;
 	int ret, decision;
 
-	if (!enable_control)
+	if (!READ_ONCE(enable_control))
 		return -EPERM;
 	if (data->stopping || data->suspended)
 		return -EBUSY;
@@ -690,7 +690,7 @@ static int write_sensor(struct device *dev, enum hwmon_sensor_types type,
 		ret = reset_locked(data);
 		goto out;
 	}
-	if (!enable_control) {
+	if (!READ_ONCE(enable_control)) {
 		ret = -EPERM;
 		goto out;
 	}
@@ -748,7 +748,7 @@ static ssize_t fan_control_store(struct device *dev, struct device_attribute *at
 		ret = reset_locked(data);
 		goto out;
 	}
-	if (!enable_control) {
+	if (!READ_ONCE(enable_control)) {
 		ret = -EPERM;
 		goto out;
 	}
@@ -815,7 +815,7 @@ static ssize_t fan_targets_store(struct device *dev, struct device_attribute *at
 	if (ret || first > TB21J8_MAX_RPM || second > TB21J8_MAX_RPM)
 		return -EINVAL;
 	mutex_lock(&data->io_lock);
-	if (!enable_control)
+	if (!READ_ONCE(enable_control))
 		ret = -EPERM;
 	else if (data->stopping || data->suspended)
 		ret = -EBUSY;
@@ -844,7 +844,50 @@ static ssize_t name##_show(struct device *dev, struct device_attribute *attr, ch
 } \
 static DEVICE_ATTR_RO(name)
 
-CONTROL_RO(fan_control_enabled, enable_control);
+static ssize_t fan_control_enabled_show(struct device *dev,
+					struct device_attribute *attr, char *buf)
+{
+	struct tb21j8_device *data = dev_get_drvdata(dev);
+	ssize_t ret;
+
+	mutex_lock(&data->io_lock);
+	ret = sysfs_emit(buf, "%d\n", (int)READ_ONCE(enable_control));
+	mutex_unlock(&data->io_lock);
+	return ret;
+}
+
+static ssize_t fan_control_enabled_store(struct device *dev,
+					 struct device_attribute *attr,
+					 const char *buf, size_t count)
+{
+	struct tb21j8_device *data = dev_get_drvdata(dev);
+	bool enabled;
+	int ret = 0;
+
+	if (!count || memchr(buf, '\0', count))
+		return -EINVAL;
+	if (sysfs_streq(buf, "1") || sysfs_streq(buf, "true") ||
+	    sysfs_streq(buf, "Y") || sysfs_streq(buf, "y"))
+		enabled = true;
+	else if (sysfs_streq(buf, "0") || sysfs_streq(buf, "false") ||
+		 sysfs_streq(buf, "N") || sysfs_streq(buf, "n"))
+		enabled = false;
+	else
+		return -EINVAL;
+	mutex_lock(&data->io_lock);
+	if (data->stopping || data->suspended) {
+		ret = -EBUSY;
+		goto out;
+	}
+	WRITE_ONCE(enable_control, enabled);
+	if (!enabled && data->fan.possibly_manual)
+		ret = reset_locked(data);
+out:
+	mutex_unlock(&data->io_lock);
+	return ret ? ret : count;
+}
+static DEVICE_ATTR_RW(fan_control_enabled);
+
 CONTROL_RO(fan_safety_override, data->override);
 CONTROL_RO(fan_possibly_manual, data->fan.possibly_manual);
 CONTROL_RO(fan_last_error, data->last_error);
@@ -1033,7 +1076,7 @@ static ssize_t policy_request_store(struct device *dev, struct device_attribute 
 
 	if (!count || memchr(buf, '\0', count))
 		return -EINVAL;
-	if (!enable_control)
+	if (!READ_ONCE(enable_control))
 		return -EPERM;
 	copy = kstrndup(buf, count, GFP_KERNEL);
 	if (!copy)
@@ -1154,7 +1197,7 @@ static int provider_set(acpi_handle vpc, void *context,
 {
 	struct tb21j8_device *data = context;
 
-	if (!enable_control)
+	if (!READ_ONCE(enable_control))
 		return -EPERM;
 	return tb21j8_policy_provider_set(vpc, &data->policy_control, requested, effective);
 }

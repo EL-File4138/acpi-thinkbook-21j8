@@ -1090,6 +1090,17 @@ static int exec_clear_config(struct daemon_ctx *d, sd_bus_message *m, struct tb2
 	return tb21j8_clear_config(&d->opts, err);
 }
 
+static int exec_set_control_enabled(struct daemon_ctx *d, sd_bus_message *m, struct tb21j8_err *err)
+{
+	int enabled = 0;
+
+	if (sd_bus_message_read(m, "b", &enabled) < 0) {
+		tb21j8_err_set(err, TB21J8_ERR_INVALID_ARGUMENT, "expected boolean");
+		return -EINVAL;
+	}
+	return tb21j8_set_control_enabled(&d->opts, enabled != 0, err);
+}
+
 static int exec_restore_config(struct daemon_ctx *d, sd_bus_message *m, struct tb21j8_err *err)
 {
 	(void)m;
@@ -1105,6 +1116,7 @@ static int exec_restore_config(struct daemon_ctx *d, sd_bus_message *m, struct t
 		return dispatch_privileged(userdata, m, action, exec_fn);            \
 	}
 
+DEFINE_PRIV_METHOD(set_control_enabled, TB21J8_ACTION_TOGGLE_CONTROL, exec_set_control_enabled)
 DEFINE_PRIV_METHOD(set_fan_automatic,   TB21J8_ACTION_CONTROL_FANS,  exec_set_fan_automatic)
 DEFINE_PRIV_METHOD(set_fan_targets,     TB21J8_ACTION_CONTROL_FANS,  exec_set_fan_targets)
 DEFINE_PRIV_METHOD(set_fan_timed,       TB21J8_ACTION_CONTROL_FANS,  exec_set_fan_timed)
@@ -1140,6 +1152,9 @@ static const sd_bus_vtable controller_vtable[] = {
 				 method_get_telemetry, SD_BUS_VTABLE_UNPRIVILEGED),
 	SD_BUS_METHOD_WITH_NAMES("GetSavedConfiguration", "", "", "s", SD_BUS_PARAM(config_json),
 				 method_get_saved_config, SD_BUS_VTABLE_UNPRIVILEGED),
+
+	SD_BUS_METHOD_WITH_NAMES("SetControlEnabled", "b", SD_BUS_PARAM(enabled), "", "",
+				 method_set_control_enabled, SD_BUS_VTABLE_UNPRIVILEGED),
 
 	SD_BUS_METHOD_WITH_NAMES("SetFanAutomatic", "", "", "", "",
 				 method_set_fan_automatic, SD_BUS_VTABLE_UNPRIVILEGED),

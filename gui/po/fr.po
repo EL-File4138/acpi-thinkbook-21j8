@@ -1411,3 +1411,27 @@ msgstr "Vent. 2 tr/min"
 #: src/widgets/telemetry_chart.rs:249
 msgid "Collecting live telemetry…"
 msgstr "Collecte de la télémétrie…"
+
+#: src/ui/window.rs:80
+msgid "Enable hardware write control"
+msgstr "Activer le contrôle matériel"
+
+#: src/ui/window.rs:138
+msgid "Enable Control"
+msgstr "Activer le contrôle"
+
+#: src/ui/window.rs:647
+msgid "Hardware write control enabled — click to switch to read-only"
+msgstr "Contrôle matériel activé — cliquer pour passer en lecture seule"
+
+#: src/ui/window.rs:652
+msgid "Read-only mode — click to enable hardware write control"
+msgstr "Mode lecture seule — cliquer pour activer le contrôle matériel"
+
+#: src/ui/window.rs:795
+msgid "Hardware write control enabled"
+msgstr "Contrôle matériel activé"
+
+#: src/ui/window.rs:797
+msgid "Switched to read-only mode (fans automatic)"
+msgstr "Passage en mode lecture seule (ventilateurs en mode automatique)"

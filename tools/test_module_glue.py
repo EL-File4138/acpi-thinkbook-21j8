@@ -27,6 +27,7 @@ FUNCTIONS = (
     "monitor_work",
     "fan_control_store",
     "fan_targets_store",
+    "fan_control_enabled_store",
     "next_token",
     "parse_curve",
     "curve_store",
