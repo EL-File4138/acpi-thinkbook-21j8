@@ -24,13 +24,22 @@ PKG_CONFIG ?= pkg-config
 DAEMON_CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Werror $(CFLAGS) $(shell $(PKG_CONFIG) --cflags libsystemd)
 DAEMON_LDFLAGS ?= $(LDFLAGS) $(shell $(PKG_CONFIG) --libs libsystemd)
 
-.PHONY: all daemon clean test test-core test-daemon test-tools test-ideapad
+.PHONY: all daemon gui gui-locales clean test test-core test-daemon test-gui test-tools test-ideapad
 
 all:
 	$(MAKE) -C integration/ideapad KDIR=$(KDIR) SOURCE=$(IDEAPAD_SOURCE) ALLOW_SOURCE_MISMATCH=$(ALLOW_SOURCE_MISMATCH)
 	$(MAKE) -C $(KDIR) M=$(CURDIR) modules
 
 daemon: daemon/thinkbook-21j8d daemon/thinkbookctl
+
+gui-locales:
+	@for lang in $$(cat gui/po/LINGUAS); do \
+		mkdir -p gui/target/locale/$$lang/LC_MESSAGES; \
+		msgfmt -c -o gui/target/locale/$$lang/LC_MESSAGES/thinkbook-21j8-gui.mo gui/po/$$lang.po; \
+	done
+
+gui: gui-locales
+	cargo build --manifest-path gui/Cargo.toml --release
 
 daemon/thinkbook-21j8d: daemon/thinkbook-21j8d.c daemon/controller_core.c daemon/controller_core.h
 	$(HOSTCC) $(DAEMON_CFLAGS) daemon/thinkbook-21j8d.c daemon/controller_core.c -o $@ $(DAEMON_LDFLAGS)
@@ -65,6 +74,9 @@ test-daemon: daemon
 	$(HOSTCC) $(DAEMON_CFLAGS) daemon/controller_core.c daemon/controller_core_test.c -o daemon/.controller-core-test $(DAEMON_LDFLAGS)
 	./daemon/.controller-core-test
 	bash daemon/test_dbus_e2e.sh
+
+test-gui:
+	cargo test --manifest-path gui/Cargo.toml
 
 test-tools:
 	python3 -B -m unittest discover -s tools -p 'test_*.py' -v

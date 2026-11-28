@@ -1,0 +1,1413 @@
+# Russian translation for thinkbook-21j8-gui.
+# Copyright (C) 2026 ThinkBook 21J8 Maintainers
+# This file is distributed under the same license as the thinkbook-21j8-gui package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: thinkbook-21j8-gui 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-28 01:11+0100\n"
+"PO-Revision-Date: 2026-11-28 01:15+0100\n"
+"Last-Translator: ThinkBook 21J8 Maintainers\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+#: src/i18n.rs:142
+msgid "Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Вентилятор 1 {f1} об/мин · Вентилятор 2 {f2} об/мин"
+
+#: src/model.rs:47
+msgid "CPU package DTS"
+msgstr "DTS корпуса ЦП"
+
+#: src/model.rs:48
+msgid "GPU die DTS"
+msgstr "DTS кристалла ГП"
+
+#: src/model.rs:49
+msgid "CPU board thermistor"
+msgstr "Термистор платы ЦП"
+
+#: src/model.rs:50
+msgid "GPU board thermistor"
+msgstr "Термистор платы ГП"
+
+#: src/model.rs:51
+msgid "Battery charger thermistor"
+msgstr "Термистор зарядного узла"
+
+#: src/model.rs:52
+msgid "Chassis ambient sensor"
+msgstr "Датчик температуры корпуса"
+
+#: src/model.rs:53
+msgid "USB 5V rail thermistor"
+msgstr "Термистор линии USB 5 В"
+
+#: src/model.rs:54
+msgid "Thermal sensor"
+msgstr "Датчик температуры"
+
+#: src/model.rs:60
+msgid "None (0)"
+msgstr "Нет (0)"
+
+#: src/model.rs:64
+msgid "EPERM (operation not permitted)"
+msgstr "EPERM (операция запрещена)"
+
+#: src/model.rs:65
+msgid "EIO (firmware I/O error)"
+msgstr "EIO (ошибка ввода-вывода прошивки)"
+
+#: src/model.rs:66
+msgid "EAGAIN (unstable reading, retry)"
+msgstr "EAGAIN (нестабильное чтение, повторите)"
+
+#: src/model.rs:67
+msgid "EBUSY (busy or blocked by active mode)"
+msgstr "EBUSY (занято или заблокировано режимом)"
+
+#: src/model.rs:68
+msgid "ENODEV (device or bridge unavailable)"
+msgstr "ENODEV (устройство или мост недоступны)"
+
+#: src/model.rs:69
+msgid "EINVAL (invalid argument)"
+msgstr "EINVAL (недопустимый аргумент)"
+
+#: src/model.rs:70
+msgid "EOPNOTSUPP (unsupported firmware command)"
+msgstr "EOPNOTSUPP (команда прошивки не поддерживается)"
+
+#: src/model.rs:71
+msgid "EUCLEAN (firmware state mismatch / dirty)"
+msgstr "EUCLEAN (рассогласование состояния прошивки)"
+
+#: src/model.rs:72
+msgid "kernel error"
+msgstr "ошибка ядра"
+
+#: src/model.rs:79 src/model.rs:350 src/model.rs:384 src/ui/overview.rs:27
+msgid "Low Power"
+msgstr "Энергосбережение"
+
+#: src/model.rs:80 src/ui/overview.rs:28
+msgid "Quiet"
+msgstr "Тихий"
+
+#: src/model.rs:81 src/model.rs:348 src/model.rs:385 src/ui/overview.rs:29 src/ui/overview.rs:32
+msgid "Balanced"
+msgstr "Сбалансированный"
+
+#: src/model.rs:82
+msgid "Balanced Performance"
+msgstr "Сбалансир. произв."
+
+#: src/model.rs:83 src/model.rs:383 src/ui/overview.rs:31
+msgid "Performance"
+msgstr "Производительность"
+
+#: src/model.rs:84 src/ui/policy_power.rs:518
+msgid "Custom"
+msgstr "Пользовательский"
+
+#: src/model.rs:85 src/model.rs:376 src/widgets/chassis_view.rs:342
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: src/model.rs:348
+msgid "3000 / 2900 RPM cap"
+msgstr "Лимит 3000 / 2900 об/мин"
+
+#: src/model.rs:349
+msgid "Performance (SUBE=0)"
+msgstr "Производительность (SUBE=0)"
+
+#: src/model.rs:349 src/model.rs:351 src/model.rs:353 src/model.rs:356
+msgid "3500 RPM cap"
+msgstr "Лимит 3500 об/мин"
+
+#: src/model.rs:350 src/model.rs:352 src/model.rs:354 src/model.rs:357
+msgid "2000 RPM cap"
+msgstr "Лимит 2000 об/мин"
+
+#: src/model.rs:351
+msgid "Intelligent / Performance"
+msgstr "Интеллектуальный / Произв."
+
+#: src/model.rs:352
+msgid "Auto Quiet"
+msgstr "Автотихий"
+
+#: src/model.rs:353
+msgid "Efficiency (iEPM)"
+msgstr "Энергоэффективность (iEPM)"
+
+#: src/model.rs:354 src/model.rs:432
+msgid "Benchmark"
+msgstr "Бенчмарк"
+
+#: src/model.rs:355 src/model.rs:455
+msgid "Gaming"
+msgstr "Игровой"
+
+#: src/model.rs:355
+msgid "3900 RPM cap"
+msgstr "Лимит 3900 об/мин"
+
+#: src/model.rs:356
+msgid "Performance Variant"
+msgstr "Вариант производительности"
+
+#: src/model.rs:357
+msgid "Quiet Variant"
+msgstr "Тихий вариант"
+
+#: src/model.rs:358
+msgid "Enhanced Performance (SUBE=1)"
+msgstr "Усиленная произв. (SUBE=1)"
+
+#: src/model.rs:358
+msgid "4400 RPM cap"
+msgstr "Лимит 4400 об/мин"
+
+#: src/model.rs:359
+msgid "Unknown Table"
+msgstr "Неизвестная таблица"
+
+#: src/model.rs:359
+msgid "Undocumented cap"
+msgstr "Недокументированный лимит"
+
+#: src/model.rs:365
+msgid "Standard (STD)"
+msgstr "Стандартный (STD)"
+
+#: src/model.rs:366
+msgid "Fan Boost (VFBC)"
+msgstr "Ускорение вентиляторов (VFBC)"
+
+#: src/model.rs:367
+msgid "Hidden Mode (VMYH)"
+msgstr "Скрытый режим (VMYH)"
+
+#: src/model.rs:368
+msgid "Thermal Boost (VSTP)"
+msgstr "Тепловой разгон (VSTP)"
+
+#: src/model.rs:369
+msgid "Adaptive Power (VAPM)"
+msgstr "Адаптивное питание (VAPM)"
+
+#: src/model.rs:370
+msgid "Auto Quiet (VAQM)"
+msgstr "Автотихий (VAQM)"
+
+#: src/model.rs:371
+msgid "Efficiency (VIEP)"
+msgstr "Эффективность (VIEP)"
+
+#: src/model.rs:372
+msgid "Benchmark (VIBS)"
+msgstr "Бенчмарк (VIBS)"
+
+#: src/model.rs:373
+msgid "Hidden Flag (VAAA)"
+msgstr "Скрытый флаг (VAAA)"
+
+#: src/model.rs:374
+msgid "Multi-Mode Control (VMMC)"
+msgstr "Мультирежим (VMMC)"
+
+#: src/model.rs:375
+msgid "Intelligent Cooling (VAIM)"
+msgstr "Умное охлаждение (VAIM)"
+
+#: src/model.rs:386 src/model.rs:392 src/model.rs:410 src/model.rs:419
+msgid "Other"
+msgstr "Другой"
+
+#: src/model.rs:389 src/model.rs:417 src/ui/policy_power.rs:155
+msgid "Mode 1"
+msgstr "Режим 1"
+
+#: src/model.rs:390 src/model.rs:418 src/ui/policy_power.rs:155
+msgid "Mode 2"
+msgstr "Режим 2"
+
+#: src/model.rs:391 src/model.rs:395 src/model.rs:416 src/ui/policy_power.rs:155
+msgid "Off"
+msgstr "Выкл"
+
+#: src/model.rs:396 src/model.rs:400 src/widgets/chassis_view.rs:912
+msgid "Active"
+msgstr "Активен"
+
+#: src/model.rs:399
+msgid "Default"
+msgstr "По умолчанию"
+
+#: src/model.rs:407
+msgid "Performance (0x2)"
+msgstr "Производительность (0x2)"
+
+#: src/model.rs:408
+msgid "Low Power (0x3)"
+msgstr "Энергосбережение (0x3)"
+
+#: src/model.rs:409
+msgid "Balanced (0xf)"
+msgstr "Сбалансированный (0xf)"
+
+#: src/model.rs:425
+msgid "Standard bit"
+msgstr "Стандартный бит"
+
+#: src/model.rs:426
+msgid "Fan boost"
+msgstr "Ускорение вентиляторов"
+
+#: src/model.rs:427
+msgid "Hidden mode"
+msgstr "Скрытый режим"
+
+#: src/model.rs:428
+msgid "Thermal boost"
+msgstr "Тепловой разгон"
+
+#: src/model.rs:429
+msgid "Adaptive power"
+msgstr "Адаптивное питание"
+
+#: src/model.rs:430
+msgid "Auto quiet"
+msgstr "Автотихий"
+
+#: src/model.rs:431
+msgid "Efficiency"
+msgstr "Эффективность"
+
+#: src/model.rs:433
+msgid "Hidden flag"
+msgstr "Скрытый флаг"
+
+#: src/model.rs:434
+msgid "Multi-mode"
+msgstr "Мультирежим"
+
+#: src/model.rs:435
+msgid "Intelligent cooling"
+msgstr "Умное охлаждение"
+
+#: src/model.rs:436
+msgid "Status bit"
+msgstr "Бит состояния"
+
+#: src/model.rs:443
+msgid "Diverged from last write — adopt state first"
+msgstr "Отличается от последней записи — сначала примите состояние"
+
+#: src/model.rs:447
+msgid "Canonical {profile} profile"
+msgstr "Стандартный профиль «{profile}»"
+
+#: src/model.rs:469
+msgid "Intelligent"
+msgstr "Интеллектуальный"
+
+#: src/model.rs:487
+msgid "Unknown base"
+msgstr "Неизвестная база"
+
+#: src/model.rs:489
+msgid "Custom ({base} · FCMO 0x{fcmo})"
+msgstr "Пользовательский ({base} · FCMO 0x{fcmo})"
+
+#: src/model.rs:494
+msgid "Custom ({base} + {reasons})"
+msgstr "Пользовательский ({base} + {reasons})"
+
+#: src/model.rs:499
+msgid "Waiting for firmware state"
+msgstr "Ожидание состояния прошивки"
+
+#: src/model.rs:704
+msgid "Base profile owns Auto Quiet (VAQM); omit VAQM or keep the current base profile."
+msgstr "Базовый профиль управляет автотишиной (VAQM); уберите VAQM или оставьте текущий базовый профиль."
+
+#: src/model.rs:709
+msgid "Performance profile requires Enhanced Performance (SUBE) enabled."
+msgstr "Профиль производительности требует включённого расширенного режима (SUBE)."
+
+#: src/model.rs:714
+msgid "Balanced Performance requires Enhanced Performance (SUBE) disabled."
+msgstr "Сбалансированная производительность требует отключённого режима SUBE."
+
+#: src/model.rs:721
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Auto Quiet (VAQM) is active."
+msgstr "Прошивка сбрасывает интеллектуальное охлаждение (VAIM) при активном VAQM."
+
+#: src/model.rs:726
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Adaptive Power (VAPM) is active."
+msgstr "Прошивка сбрасывает интеллектуальное охлаждение (VAIM) при активном VAPM."
+
+#: src/model.rs:772
+msgid "Quiet base profile enables Auto Quiet (VAQM) automatically; turn VAQM on or pick another base profile."
+msgstr "Базовый профиль «Тихий» автоматически включает VAQM; включите VAQM или выберите другой профиль."
+
+#: src/model.rs:779
+msgid "Auto Quiet (VAQM) cannot be enabled under {profile} (firmware clears VAQM); turn VAQM off, or select Quiet or Keep current."
+msgstr "Автотишину (VAQM) нельзя включить в профиле «{profile}» (прошивка сбросит VAQM); выключите VAQM или выберите «Тихий» / «Оставить текущий»."
+
+#: src/model.rs:788
+msgid "Performance base profile requires Enhanced Performance (SUBE) enabled; turn SUBE on or select Balanced Performance."
+msgstr "Профиль «Производительность» требует включённого SUBE; включите SUBE или выберите «Сбалансированная производительность»."
+
+#: src/model.rs:796
+msgid "Balanced Performance requires Enhanced Performance (SUBE) disabled; turn SUBE off or select Performance."
+msgstr "Профиль «Сбалансированная производительность» требует выключенного SUBE; выключите SUBE или выберите «Производительность»."
+
+#: src/model.rs:809
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Auto Quiet (VAQM) is active; disable one of them."
+msgstr "Прошивка сбрасывает интеллектуальное охлаждение (VAIM) при активном VAQM; отключите одно из них."
+
+#: src/model.rs:817
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Adaptive Power (VAPM) is active; disable one of them."
+msgstr "Прошивка сбрасывает интеллектуальное охлаждение (VAIM) при активном VAPM; отключите одно из них."
+
+#: src/model.rs:1072
+msgid "Fans: Automatic"
+msgstr "Вентиляторы: Авто"
+
+#: src/model.rs:1076
+msgid "Fans: Timed {f1} / {f2} RPM ({secs}s)"
+msgstr "Вентиляторы: Таймер {f1} / {f2} об/мин ({secs}с)"
+
+#: src/model.rs:1085
+msgid "Fans: Manual {f1} / {f2} RPM"
+msgstr "Вентиляторы: Вручную {f1} / {f2} об/мин"
+
+#: src/model.rs:1091
+msgid "Fans: Custom Curves"
+msgstr "Вентиляторы: Кривые"
+
+#: src/model.rs:1097
+msgid "Profile: {profile}"
+msgstr "Профиль: {profile}"
+
+#: src/model.rs:1103
+msgid "CPL: {cpl1} / {cpl2} W"
+msgstr "CPL: {cpl1} / {cpl2} Вт"
+
+#: src/presets.rs:46
+msgid "Enter a preset name."
+msgstr "Введите название пресета."
+
+#: src/presets.rs:50
+msgid "Use {max} characters or fewer for the preset name."
+msgstr "Название пресета не должно превышать {max} символов."
+
+#: src/presets.rs:56
+msgid "Start the preset name with a letter or number, not a period."
+msgstr "Название пресета должно начинаться с буквы или цифры, не с точки."
+
+#: src/presets.rs:62
+msgid "Remove slashes and control characters from the preset name."
+msgstr "Удалите слэши и управляющие символы из названия пресета."
+
+#: src/ui/fans.rs:155
+msgid "Waiting for status…"
+msgstr "Ожидание статуса…"
+
+#: src/ui/fans.rs:168
+msgid "Firmware Control"
+msgstr "Управление прошивкой"
+
+#: src/ui/fans.rs:171
+msgid "Automatic fan control"
+msgstr "Автоматическое управление вентиляторами"
+
+#: src/ui/fans.rs:172
+msgid "Embedded controller manages fan speeds"
+msgstr "Встроенный контроллер (EC) управляет скоростью вентиляторов"
+
+#: src/ui/fans.rs:175 src/ui/window.rs:131
+msgid "Use Automatic"
+msgstr "Включить авто"
+
+#: src/ui/fans.rs:190
+msgid "Automatic"
+msgstr "Авто"
+
+#: src/ui/fans.rs:195
+msgid "Manual Speed Override"
+msgstr "Ручное управление скоростью"
+
+#: src/ui/fans.rs:196
+msgid "100 RPM steps (0 stops fan). Bypasses firmware thermal escalation."
+msgstr "Шаг 100 об/мин (0 — остановка). Обходит аварийный разгон прошивки."
+
+#: src/ui/fans.rs:201 src/ui/fans.rs:247
+msgid "Fan 1 (CPU)"
+msgstr "Вентилятор 1 (ЦП)"
+
+#: src/ui/fans.rs:202 src/ui/fans.rs:249
+msgid "Fan 2 (GPU)"
+msgstr "Вентилятор 2 (ГП)"
+
+#: src/ui/fans.rs:205
+msgid "Link fans"
+msgstr "Связать вентиляторы"
+
+#: src/ui/fans.rs:210
+msgid "Auto-revert timer"
+msgstr "Таймер автовозврата"
+
+#: src/ui/fans.rs:211
+msgid "Return to automatic control after duration"
+msgstr "Вернуться к автоматическому управлению по истечении времени"
+
+#: src/ui/fans.rs:224
+msgid "Duration (seconds)"
+msgstr "Длительность (секунды)"
+
+#: src/ui/fans.rs:237 src/widgets/chassis_view.rs:287
+msgid "Manual"
+msgstr "Вручную"
+
+#: src/ui/fans.rs:242
+msgid "Fan Curves"
+msgstr "Кривые вентиляторов"
+
+#: src/ui/fans.rs:284
+msgid "Curves"
+msgstr "Кривые"
+
+#: src/ui/fans.rs:414
+msgid "Active: Timed ({secs} s) · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Активно: Таймер ({secs} с) · Вент. 1 {f1} · Вент. 2 {f2} об/мин"
+
+#: src/ui/fans.rs:425
+msgid "Active: Curve (gen {gen}) · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Активно: Кривая (gen {gen}) · Вент. 1 {f1} · Вент. 2 {f2} об/мин"
+
+#: src/ui/fans.rs:433
+msgid "Active: Manual · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Активно: Вручную · Вент. 1 {f1} · Вент. 2 {f2} об/мин"
+
+#: src/ui/fans.rs:437
+msgid "Active: Automatic · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Активно: Авто · Вент. 1 {f1} · Вент. 2 {f2} об/мин"
+
+#: src/ui/fans.rs:446
+msgid "Embedded controller is active"
+msgstr "Управление передано встроенному контроллеру"
+
+#: src/ui/fans.rs:449
+msgid "Switch back to embedded controller fan table"
+msgstr "Вернуться к таблице вентиляторов EC"
+
+#: src/ui/fans.rs:614
+msgid "Timed override modified"
+msgstr "Временный режим изменён"
+
+#: src/ui/fans.rs:616
+msgid "Manual fan targets modified"
+msgstr "Ручные цели вентиляторов изменены"
+
+#: src/ui/fans.rs:622
+msgid "Fan curves modified"
+msgstr "Кривые вентиляторов изменены"
+
+#: src/ui/fans.rs:931
+msgid "Point"
+msgstr "Точка"
+
+#: src/ui/fans.rs:964 src/widgets/curve_editor.rs:1157
+msgid "Smooth"
+msgstr "Плавно"
+
+#: src/ui/fans.rs:966 src/widgets/curve_editor.rs:1158
+msgid "Corner"
+msgstr "Угол"
+
+#: src/ui/fans.rs:974
+msgid "Defaults"
+msgstr "Сброс"
+
+#: src/ui/fans.rs:976
+msgid "Load default curve points for this fan"
+msgstr "Загрузить стандартные точки кривой для этого вентилятора"
+
+#: src/ui/fans.rs:990
+msgid "Click curve to add · Drag outside grid or press Delete to remove · Shift locks axis"
+msgstr "Нажмите на кривую для добавления · Перетащите за сетку или нажмите Delete для удаления · Shift фиксирует ось"
+
+#: src/ui/fans.rs:1013
+msgid "Temperature sensor"
+msgstr "Датчик температуры"
+
+#: src/ui/fans.rs:1019
+msgid "Spin-down hysteresis (°C)"
+msgstr "Гистерезис снижения (°C)"
+
+#: src/ui/fans.rs:1026
+msgid "Ramp-up delay (ms)"
+msgstr "Задержка разгона (мс)"
+
+#: src/ui/fans.rs:1033
+msgid "Ramp-down delay (ms)"
+msgstr "Задержка замедления (мс)"
+
+#: src/ui/modified_bar.rs:38
+msgid "Modified"
+msgstr "Изменено"
+
+#: src/ui/modified_bar.rs:41
+msgid "Reset"
+msgstr "Сбросить"
+
+#: src/ui/modified_bar.rs:45 src/ui/persistence.rs:277
+msgid "Apply"
+msgstr "Применить"
+
+#: src/ui/overview.rs:30
+msgid "Balanced Perf"
+msgstr "Баланс+"
+
+#: src/ui/overview.rs:76
+msgid "Performance Profile"
+msgstr "Профиль производительности"
+
+#: src/ui/overview.rs:80
+msgid "Connecting…"
+msgstr "Подключение…"
+
+#: src/ui/overview.rs:198
+msgid "Thermal Map"
+msgstr "Тепловая карта"
+
+#: src/ui/overview.rs:206 src/ui/window.rs:429
+msgid "Live Telemetry"
+msgstr "Телеметрия"
+
+#: src/ui/overview.rs:264
+msgid "Driver unavailable"
+msgstr "Драйвер недоступен"
+
+#: src/ui/persistence.rs:81
+msgid "User Presets"
+msgstr "Пресеты пользователя"
+
+#: src/ui/persistence.rs:89
+msgid "Preset name"
+msgstr "Название пресета"
+
+#: src/ui/persistence.rs:92
+msgid "Editor drafts"
+msgstr "Черновики редактора"
+
+#: src/ui/persistence.rs:92
+msgid "Live hardware"
+msgstr "Текущее состояние"
+
+#: src/ui/persistence.rs:96
+msgid "Source"
+msgstr "Источник"
+
+#: src/ui/persistence.rs:101
+msgid "Include CPU power limits"
+msgstr "Включить лимиты мощности ЦП"
+
+#: src/ui/persistence.rs:102
+msgid "Omitted in Manual fan mode"
+msgstr "Исключается в ручном режиме вентиляторов"
+
+#: src/ui/persistence.rs:117
+msgid "Save Preset"
+msgstr "Сохранить пресет"
+
+#: src/ui/persistence.rs:133
+msgid "Boot & Resume Configuration"
+msgstr "Конфигурация при запуске и пробуждении"
+
+#: src/ui/persistence.rs:137
+msgid "Not saved"
+msgstr "Не сохранено"
+
+#: src/ui/persistence.rs:161
+msgid "Clear"
+msgstr "Очистить"
+
+#: src/ui/persistence.rs:163
+msgid "Apply Saved"
+msgstr "Применить сохранённое"
+
+#: src/ui/persistence.rs:166
+msgid "Save Live"
+msgstr "Сохранить текущее"
+
+#: src/ui/persistence.rs:167
+msgid "Save Drafts"
+msgstr "Сохранить черновики"
+
+#: src/ui/persistence.rs:223
+msgid "No saved configuration"
+msgstr "Нет сохранённой конфигурации"
+
+#: src/ui/persistence.rs:225
+msgid "// No /etc/thinkbook-21j8/controller.json saved yet."
+msgstr "// Файл /etc/thinkbook-21j8/controller.json ещё не сохранён."
+
+#: src/ui/persistence.rs:231
+msgid "Saved JSON present"
+msgstr "Сохранённый JSON найден"
+
+#: src/ui/persistence.rs:244
+msgid "Preset Store Error"
+msgstr "Ошибка хранилища пресетов"
+
+#: src/ui/persistence.rs:259
+msgid "No presets saved"
+msgstr "Нет сохранённых пресетов"
+
+#: src/ui/persistence.rs:273
+msgid "Load"
+msgstr "Загрузить"
+
+#: src/ui/persistence.rs:274
+msgid "Load into the Fans and Policy & Power tabs without changing hardware"
+msgstr "Загрузить во вкладки без немедленного применения к оборудованию"
+
+#: src/ui/persistence.rs:279
+msgid "Apply this preset directly to hardware"
+msgstr "Применить этот пресет напрямую к оборудованию"
+
+#: src/ui/persistence.rs:283
+msgid "Delete preset"
+msgstr "Удалить пресет"
+
+#: src/ui/policy_power.rs:96
+msgid "Thermal Policy"
+msgstr "Тепловая политика"
+
+#: src/ui/policy_power.rs:99 src/ui/policy_power.rs:226
+msgid "Waiting…"
+msgstr "Ожидание…"
+
+#: src/ui/policy_power.rs:104
+msgid "Keep current"
+msgstr "Оставить текущий"
+
+#: src/ui/policy_power.rs:110
+msgid "Base profile"
+msgstr "Базовый профиль"
+
+#: src/ui/policy_power.rs:116
+msgid "Firmware overlays"
+msgstr "Надстройки прошивки"
+
+#: src/ui/policy_power.rs:117
+msgid "Lenovo DYTC overlay flags and BIOS-enhanced performance (SUBE)"
+msgstr "Флаги надстроек Lenovo DYTC и усиленная производительность BIOS (SUBE)"
+
+#: src/ui/policy_power.rs:124
+msgid "Gaming mode"
+msgstr "Игровой режим"
+
+#: src/ui/policy_power.rs:125
+msgid "Raises automatic EC fan ceiling to 3900 RPM (FCMO 0x08)"
+msgstr "Повышает предел авторежима EC до 3900 об/мин (FCMO 0x08)"
+
+#: src/ui/policy_power.rs:130
+msgid "Thermal boost (VSTP)"
+msgstr "Тепловой разгон (VSTP)"
+
+#: src/ui/policy_power.rs:131
+msgid "Sustained thermal performance overlay; raises firmware thermal envelope"
+msgstr "Повышает устойчивый тепловой пакет прошивки"
+
+#: src/ui/policy_power.rs:136
+msgid "Adaptive power (VAPM)"
+msgstr "Адаптивное питание (VAPM)"
+
+#: src/ui/policy_power.rs:137
+msgid "Firmware adaptive power distribution across CPU and GPU; clears Intelligent cooling"
+msgstr "Адаптивное распределение мощности прошивки между CPU и GPU; сбрасывает VAIM"
+
+#: src/ui/policy_power.rs:142
+msgid "Auto quiet (VAQM)"
+msgstr "Автотихий (VAQM)"
+
+#: src/ui/policy_power.rs:143
+msgid "Caps automatic EC fans at 2000 RPM; owned by base profile and clears Intelligent cooling"
+msgstr "Ограничивает авто-вентиляторы EC до 2000 об/мин; управляется базовым профилем и сбрасывает VAIM"
+
+#: src/ui/policy_power.rs:148
+msgid "Efficiency mode (VIEP / iEPM)"
+msgstr "Режим эффективности (VIEP / iEPM)"
+
+#: src/ui/policy_power.rs:149
+msgid "Intelligent energy efficiency tuning (3500 RPM EC cap)"
+msgstr "Настройка энергоэффективности (предел EC 3500 об/мин)"
+
+#: src/ui/policy_power.rs:152
+msgid "Benchmark mode (VIBS)"
+msgstr "Режим бенчмарка (VIBS)"
+
+#: src/ui/policy_power.rs:153
+msgid "Firmware benchmark profile flag (2000 RPM EC cap)"
+msgstr "Флаг профиля бенчмарка (предел EC 2000 об/мин)"
+
+#: src/ui/policy_power.rs:158
+msgid "Intelligent cooling (VAIM / SAIM)"
+msgstr "Умное охлаждение (VAIM / SAIM)"
+
+#: src/ui/policy_power.rs:159
+msgid "Adaptive cooling modes 1–2; cleared by firmware when VAQM or VAPM is active"
+msgstr "Адаптивные режимы охлаждения 1–2; сбрасываются прошивкой при активном VAQM или VAPM"
+
+#: src/ui/policy_power.rs:166
+msgid "Enhanced performance (SUBE)"
+msgstr "Усиленная произв. (SUBE)"
+
+#: src/ui/policy_power.rs:167
+msgid "BIOS NVS flag raising Performance EC fan cap from 3500 to 4400 RPM (FCMO 0x0b); required by Performance base"
+msgstr "Флаг BIOS NVS, повышающий лимит EC в «Производительности» с 3500 до 4400 об/мин (FCMO 0x0b); требуется для профиля «Производительность»"
+
+#: src/ui/policy_power.rs:193
+msgid "Firmware registers"
+msgstr "Регистры прошивки"
+
+#: src/ui/policy_power.rs:194
+msgid "Waiting for ACPI RegionField state…"
+msgstr "Ожидание состояния ACPI RegionField…"
+
+#: src/ui/policy_power.rs:203
+msgid "Adopt State"
+msgstr "Принять состояние"
+
+#: src/ui/policy_power.rs:204
+msgid "Adopt current firmware register state"
+msgstr "Принять текущее состояние регистров прошивки"
+
+#: src/ui/policy_power.rs:205
+msgid "Run Recovery"
+msgstr "Запустить восстановление"
+
+#: src/ui/policy_power.rs:207
+msgid "Complete interrupted SUBE or Gaming transition"
+msgstr "Завершить прерванный переход SUBE или Игрового режима"
+
+#: src/ui/policy_power.rs:220
+msgid "CPU Power Limits"
+msgstr "Лимиты мощности ЦП"
+
+#: src/ui/policy_power.rs:221
+msgid "Intel RAPL MMIO · CPL1 35–95 W · CPL2 35–115 W · CPL2 ≥ CPL1"
+msgstr "Intel RAPL MMIO · CPL1 35–95 Вт · CPL2 35–115 Вт · CPL2 ≥ CPL1"
+
+#: src/ui/policy_power.rs:232
+msgid "Sustained (CPL1)"
+msgstr "Длительный (CPL1)"
+
+#: src/ui/policy_power.rs:234
+msgid "Short burst (CPL2)"
+msgstr "Кратковременный (CPL2)"
+
+#: src/ui/policy_power.rs:252
+msgid "Adopt Limits"
+msgstr "Принять лимиты"
+
+#: src/ui/policy_power.rs:253
+msgid "Adopt current firmware power limits"
+msgstr "Принять текущие лимиты мощности прошивки"
+
+#: src/ui/policy_power.rs:475 src/ui/policy_power.rs:514
+msgid "Unavailable"
+msgstr "Недоступно"
+
+#: src/ui/policy_power.rs:484
+msgid "none"
+msgstr "нет"
+
+#: src/ui/policy_power.rs:516
+msgid "Dirty"
+msgstr "Изменено извне"
+
+#: src/ui/policy_power.rs:520
+msgid "Firmware"
+msgstr "Прошивка"
+
+#: src/ui/policy_power.rs:535
+msgid "Blocked while fans are in manual mode."
+msgstr "Заблокировано в ручном режиме вентиляторов."
+
+#: src/ui/policy_power.rs:538
+msgid "Power limits changed externally. Adopt current limits first."
+msgstr "Лимиты мощности изменены извне. Сначала примите текущие лимиты."
+
+#: src/ui/policy_power.rs:544
+msgid "Power limit writes are disabled by the driver."
+msgstr "Запись лимитов мощности отключена драйвером."
+
+#: src/ui/policy_power.rs:642 src/ui/policy_power.rs:669
+msgid "Conflicting policy settings"
+msgstr "Конфликт параметров политики"
+
+#: src/ui/policy_power.rs:677
+msgid "Policy & power modified"
+msgstr "Политика и мощность изменены"
+
+#: src/ui/policy_power.rs:683
+msgid "Thermal policy modified"
+msgstr "Тепловая политика изменена"
+
+#: src/ui/policy_power.rs:687
+msgid "Power limits modified"
+msgstr "Лимиты мощности изменены"
+
+#: src/ui/window.rs:59 src/ui/window.rs:404
+msgid "ThinkBook 21J8 Controller"
+msgstr "Контроллер ThinkBook 21J8"
+
+#: src/ui/window.rs:78
+msgid "_Preferences"
+msgstr "_Параметры"
+
+#: src/ui/window.rs:82
+msgid "_About ThinkBook 21J8 Controller"
+msgstr "_О программе ThinkBook 21J8 Controller"
+
+#: src/ui/window.rs:91
+msgid "Main Menu"
+msgstr "Главное меню"
+
+#: src/ui/window.rs:96
+msgid "Refresh"
+msgstr "Обновить"
+
+#: src/ui/window.rs:123
+msgid "Daemon unavailable"
+msgstr "Демон недоступен"
+
+#: src/ui/window.rs:124
+msgid "Reconnect"
+msgstr "Переподключить"
+
+#: src/ui/window.rs:126 src/ui/window.rs:586
+msgid "Controller driver not loaded"
+msgstr "Драйвер контроллера не загружен"
+
+#: src/ui/window.rs:128
+msgid "Read-only mode (enable_control=0)"
+msgstr "Режим только чтения (enable_control=0)"
+
+#: src/ui/window.rs:130
+msgid "Thermal safety override active"
+msgstr "Активна тепловая защита"
+
+#: src/ui/window.rs:133
+msgid "Thermal policy changed externally"
+msgstr "Тепловая политика изменена извне"
+
+#: src/ui/window.rs:134 src/ui/window.rs:137
+msgid "Adopt"
+msgstr "Принять"
+
+#: src/ui/window.rs:136
+msgid "Power limits changed externally"
+msgstr "Лимиты мощности изменены извне"
+
+#: src/ui/window.rs:208
+msgid "Overview"
+msgstr "Обзор"
+
+#: src/ui/window.rs:211
+msgid "Fans"
+msgstr "Вентиляторы"
+
+#: src/ui/window.rs:217
+msgid "Policy & Power"
+msgstr "Политика и питание"
+
+#: src/ui/window.rs:224
+msgid "Presets & Boot"
+msgstr "Пресеты и запуск"
+
+#: src/ui/window.rs:409
+msgid "Fan, thermal policy, and CPU power limit controller for Lenovo ThinkBook 16p Gen 4 (21J8)."
+msgstr "Контроллер вентиляторов, тепловой политики и лимитов мощности ЦП для Lenovo ThinkBook 16p Gen 4 (21J8)."
+
+#: src/ui/window.rs:422
+msgid "Preferences"
+msgstr "Параметры"
+
+#: src/ui/window.rs:436
+msgid "0.5 s"
+msgstr "0,5 с"
+
+#: src/ui/window.rs:436
+msgid "1 s"
+msgstr "1 с"
+
+#: src/ui/window.rs:436
+msgid "2 s"
+msgstr "2 с"
+
+#: src/ui/window.rs:436
+msgid "5 s"
+msgstr "5 с"
+
+#: src/ui/window.rs:439
+msgid "Refresh interval"
+msgstr "Интервал обновления"
+
+#: src/ui/window.rs:440
+msgid "How often telemetry is sampled while the window is visible"
+msgstr "Частота опроса телеметрии при открытом окне"
+
+#: src/ui/window.rs:449
+msgid "30 s"
+msgstr "30 с"
+
+#: src/ui/window.rs:449
+msgid "60 s"
+msgstr "60 с"
+
+#: src/ui/window.rs:449
+msgid "2 min"
+msgstr "2 мин"
+
+#: src/ui/window.rs:449
+msgid "5 min"
+msgstr "5 мин"
+
+#: src/ui/window.rs:452
+msgid "History window"
+msgstr "Окно истории"
+
+#: src/ui/window.rs:453
+msgid "Time span kept in the live telemetry chart"
+msgstr "Интервал времени, хранимый на графике телеметрии"
+
+#: src/ui/window.rs:459
+msgid "Show area fill"
+msgstr "Заливка под графиком"
+
+#: src/ui/window.rs:460
+msgid "Fill translucent gradients under chart curves"
+msgstr "Полупрозрачный градиент под линиями графика"
+
+#: src/ui/window.rs:465
+msgid "Animate fans and airflow"
+msgstr "Анимация вентиляторов и потока"
+
+#: src/ui/window.rs:466
+msgid "Rotate fan blades and animate airflow on the thermal map"
+msgstr "Вращать лопасти и отображать поток воздуха на тепловой карте"
+
+#: src/ui/window.rs:478
+msgid "Appearance"
+msgstr "Оформление"
+
+#: src/ui/window.rs:480
+msgid "System"
+msgstr "Системная"
+
+#: src/ui/window.rs:480
+msgid "Light"
+msgstr "Светлая"
+
+#: src/ui/window.rs:480
+msgid "Dark"
+msgstr "Тёмная"
+
+#: src/ui/window.rs:483
+msgid "Color scheme"
+msgstr "Цветовая схема"
+
+#: src/ui/window.rs:582
+msgid "Authorization denied"
+msgstr "Авторизация отклонена"
+
+#: src/ui/window.rs:583
+msgid "Read-only mode active (enable_control=0)"
+msgstr "Включён режим только чтения (enable_control=0)"
+
+#: src/ui/window.rs:584
+msgid "State changed externally — adopt first"
+msgstr "Состояние изменено извне — сначала примите его"
+
+#: src/ui/window.rs:585
+msgid "Busy: {msg}"
+msgstr "Занято: {msg}"
+
+#: src/ui/window.rs:588 src/ui/window.rs:609
+msgid "Daemon unavailable: {msg}"
+msgstr "Демон недоступен: {msg}"
+
+#: src/ui/window.rs:591
+msgid "Invalid setting: {msg}"
+msgstr "Недопустимая настройка: {msg}"
+
+#: src/ui/window.rs:741 src/ui/window.rs:774
+msgid "Not connected to thinkbook-21j8d daemon."
+msgstr "Нет подключения к демону thinkbook-21j8d."
+
+#: src/ui/window.rs:765
+msgid "Profile switched to {profile}"
+msgstr "Профиль переключён на «{profile}»"
+
+#: src/ui/window.rs:813
+msgid "Fans returned to firmware automatic mode"
+msgstr "Вентиляторы возвращены в автоматический режим"
+
+#: src/ui/window.rs:814
+msgid "Manual fan targets applied"
+msgstr "Ручные скорости вентиляторов применены"
+
+#: src/ui/window.rs:815
+msgid "Timed manual override started"
+msgstr "Запущено временное ручное управление"
+
+#: src/ui/window.rs:816
+msgid "Fan curves applied"
+msgstr "Кривые вентиляторов применены"
+
+#: src/ui/window.rs:860
+msgid "Thermal policy applied"
+msgstr "Тепловая политика применена"
+
+#: src/ui/window.rs:861
+msgid "CPU power limits applied"
+msgstr "Лимиты мощности ЦП применены"
+
+#: src/ui/window.rs:862
+msgid "Policy and power limits applied"
+msgstr "Политика и лимиты мощности применены"
+
+#: src/ui/window.rs:863
+msgid "Firmware policy adopted"
+msgstr "Политика прошивки принята"
+
+#: src/ui/window.rs:864
+msgid "Policy recovery completed"
+msgstr "Восстановление политики завершено"
+
+#: src/ui/window.rs:865
+msgid "Firmware power limits adopted"
+msgstr "Лимиты мощности прошивки приняты"
+
+#: src/ui/window.rs:932
+msgid "Controller is unavailable; cannot snapshot live hardware."
+msgstr "Контроллер недоступен; невозможно снять текущее состояние."
+
+#: src/ui/window.rs:1004
+msgid "Invalid preset '{name}': {err}"
+msgstr "Неверный пресет «{name}»: {err}"
+
+#: src/ui/window.rs:1015
+msgid "Loaded '{name}' into editors (review and Apply to write hardware)"
+msgstr "Пресет «{name}» загружен в редакторы (проверьте и нажмите «Применить»)"
+
+#: src/ui/window.rs:1033
+msgid "Preset applied to hardware"
+msgstr "Пресет применён к оборудованию"
+
+#: src/ui/window.rs:1077
+msgid "Saved preset '{name}' (power omitted in manual mode)"
+msgstr "Пресет «{name}» сохранён (лимиты мощности пропущены в ручном режиме)"
+
+#: src/ui/window.rs:1082
+msgid "Saved preset '{name}'"
+msgstr "Пресет «{name}» сохранён"
+
+#: src/ui/window.rs:1104
+msgid "Deleted preset '{name}'"
+msgstr "Пресет «{name}» удалён"
+
+#: src/ui/window.rs:1108
+msgid "Preset not found"
+msgstr "Пресет не найден"
+
+#: src/ui/window.rs:1110
+msgid "Preset store unavailable"
+msgstr "Хранилище пресетов недоступно"
+
+#: src/ui/window.rs:1133
+msgid "Saved system configuration (power omitted in manual mode)"
+msgstr "Системная конфигурация сохранена (лимиты мощности пропущены)"
+
+#: src/ui/window.rs:1135
+msgid "Saved /etc/thinkbook-21j8/controller.json"
+msgstr "Файл /etc/thinkbook-21j8/controller.json сохранён"
+
+#: src/ui/window.rs:1145
+msgid "Restored saved system configuration"
+msgstr "Сохранённая системная конфигурация восстановлена"
+
+#: src/ui/window.rs:1161
+msgid "Cleared /etc/thinkbook-21j8/controller.json"
+msgstr "Файл /etc/thinkbook-21j8/controller.json очищен"
+
+#: src/widgets/chassis_view.rs:282
+msgid "Safety"
+msgstr "Защита"
+
+#: src/widgets/chassis_view.rs:285 src/widgets/chassis_view.rs:289
+msgid "Auto"
+msgstr "Авто"
+
+#: src/widgets/chassis_view.rs:286
+msgid "Curve"
+msgstr "Кривая"
+
+#: src/widgets/chassis_view.rs:288
+msgid "Timed"
+msgstr "Таймер"
+
+#: src/widgets/chassis_view.rs:297
+msgid "Safety · {rpm} RPM"
+msgstr "Защита · {rpm} об/мин"
+
+#: src/widgets/chassis_view.rs:299
+msgid "Safety override"
+msgstr "Тепловая защита"
+
+#: src/widgets/chassis_view.rs:303 src/widgets/chassis_view.rs:331
+msgid "Firmware managed"
+msgstr "Управление прошивкой"
+
+#: src/widgets/chassis_view.rs:311
+msgid "Timed {secs}s · {rpm} RPM"
+msgstr "Таймер {secs}с · {rpm} об/мин"
+
+#: src/widgets/chassis_view.rs:318 src/widgets/chassis_view.rs:329
+msgid "Target {rpm} RPM"
+msgstr "Цель {rpm} RPM"
+
+#: src/widgets/chassis_view.rs:320
+msgid "Curve active"
+msgstr "Кривая активна"
+
+#: src/widgets/chassis_view.rs:337
+msgid "Charging"
+msgstr "Заряжается"
+
+#: src/widgets/chassis_view.rs:338
+msgid "Discharging"
+msgstr "Разрядка"
+
+#: src/widgets/chassis_view.rs:339
+msgid "Full"
+msgstr "Заряжена"
+
+#: src/widgets/chassis_view.rs:340
+msgid "Not charging"
+msgstr "Не заряжается"
+
+#: src/widgets/chassis_view.rs:434 src/widgets/chassis_view.rs:435 src/widgets/chassis_view.rs:436
+msgid "Waiting"
+msgstr "Ожидание"
+
+#: src/widgets/chassis_view.rs:587
+msgid "REAR I/O · DC-IN"
+msgstr "ТЫЛ I/O · ПИТАНИЕ"
+
+#: src/widgets/chassis_view.rs:807
+msgid "AMBIENT"
+msgstr "КОРПУС"
+
+#: src/widgets/chassis_view.rs:854
+msgid "BATTERY PACK"
+msgstr "АККУМУЛЯТОР"
+
+#: src/widgets/chassis_view.rs:860
+msgid "SPK L"
+msgstr "ДИН Л"
+
+#: src/widgets/chassis_view.rs:861
+msgid "SPK R"
+msgstr "ДИН П"
+
+#: src/widgets/chassis_view.rs:893
+msgid "Fan 2 · GPU"
+msgstr "Вентилятор 2 · GPU"
+
+#: src/widgets/chassis_view.rs:908
+msgid "Asleep"
+msgstr "Сон"
+
+#: src/widgets/chassis_view.rs:914
+msgid "Discrete"
+msgstr "Дискретная"
+
+#: src/widgets/chassis_view.rs:927
+msgid "Suspended"
+msgstr "Приостановлена"
+
+#: src/widgets/chassis_view.rs:936
+msgid "VRAM {freq}"
+msgstr "VRAM {freq}"
+
+#: src/widgets/chassis_view.rs:961
+msgid "Die (GPUT)"
+msgstr "Кристалл (GPUT)"
+
+#: src/widgets/chassis_view.rs:963
+msgid "GPU Power"
+msgstr "Мощность GPU"
+
+#: src/widgets/chassis_view.rs:964 src/widgets/chassis_view.rs:1129
+msgid "Usage"
+msgstr "Загрузка"
+
+#: src/widgets/chassis_view.rs:966 src/widgets/chassis_view.rs:1131
+msgid "Clock"
+msgstr "Частота"
+
+#: src/widgets/chassis_view.rs:969
+msgid "Board (GPUS)"
+msgstr "Плата (GPUS)"
+
+#: src/widgets/chassis_view.rs:989
+msgid "Peak {t}"
+msgstr "Пик {t}"
+
+#: src/widgets/chassis_view.rs:991
+msgid "Composite"
+msgstr "Общая"
+
+#: src/widgets/chassis_view.rs:992
+msgid "No sensor"
+msgstr "Нет датчика"
+
+#: src/widgets/chassis_view.rs:1011
+msgid "SSD & USB I/O"
+msgstr "SSD и USB"
+
+#: src/widgets/chassis_view.rs:1013
+msgid "NVMe SSD"
+msgstr "NVMe SSD"
+
+#: src/widgets/chassis_view.rs:1017
+msgid "USB 5V"
+msgstr "USB 5V"
+
+#: src/widgets/chassis_view.rs:1029
+msgid "AC"
+msgstr "Сеть"
+
+#: src/widgets/chassis_view.rs:1030
+msgid "Battery"
+msgstr "Батарея"
+
+#: src/widgets/chassis_view.rs:1031
+msgid "Power"
+msgstr "Питание"
+
+#: src/widgets/chassis_view.rs:1049
+msgid "Power & Battery"
+msgstr "Питание и батарея"
+
+#: src/widgets/chassis_view.rs:1081
+msgid "Fan 1 · CPU"
+msgstr "Вентилятор 1 · CPU"
+
+#: src/widgets/chassis_view.rs:1098
+msgid "Peak {freq}"
+msgstr "Пик {freq}"
+
+#: src/widgets/chassis_view.rs:1126
+msgid "Die (CPUT)"
+msgstr "Кристалл (CPUT)"
+
+#: src/widgets/chassis_view.rs:1128
+msgid "Package"
+msgstr "Пакет"
+
+#: src/widgets/chassis_view.rs:1134
+msgid "Board (CPUS)"
+msgstr "Плата (CPUS)"
+
+#: src/widgets/chassis_view.rs:1164
+msgid "Memory (DDR5)"
+msgstr "Память (DDR5)"
+
+#: src/widgets/chassis_view.rs:1196
+msgid "Chassis & Wi-Fi"
+msgstr "Корпус и Wi-Fi"
+
+#: src/widgets/chassis_view.rs:1198
+msgid "Ambient"
+msgstr "Корпус"
+
+#: src/widgets/chassis_view.rs:1202
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/widgets/chassis_view.rs:1204
+msgid "Wireless"
+msgstr "Беспроводной"
+
+#: src/widgets/chassis_view.rs:1799
+msgid "Max"
+msgstr "Макс."
+
+#: src/widgets/chassis_view.rs:1812
+msgid "No thermal sensor"
+msgstr "Нет термодатчика"
+
+#: src/widgets/chassis_view.rs:1920
+msgid "Charger"
+msgstr "Зарядка"
+
+#: src/widgets/curve_editor.rs:1148
+msgid "Release outside grid to delete point"
+msgstr "Отпустите за сеткой, чтобы удалить точку"
+
+#: src/widgets/curve_editor.rs:1160
+msgid "Point {index} ({kind}): {temp} °C → {rpm} RPM"
+msgstr "Точка {index} ({kind}): {temp} °C → {rpm} об/мин"
+
+#: src/widgets/curve_editor.rs:1170
+msgid "Axis locked"
+msgstr "Ось зафиксирована"
+
+#: src/widgets/curve_editor.rs:1181
+msgid "Cursor: {temp} °C · {rpm} RPM  ({count}/{max} pts)"
+msgstr "Курсор: {temp} °C · {rpm} об/мин  ({count}/{max} т.)"
+
+#: src/widgets/curve_editor.rs:1191
+msgid "Solid: kernel steps · Dashed: spline guide  ({count}/{max} pts)"
+msgstr "Сплошная: шаги ядра · Пунктир: сплайн  ({count}/{max} т.)"
+
+#: src/widgets/telemetry_chart.rs:194
+msgid "Now"
+msgstr "Сейчас"
+
+#: src/widgets/telemetry_chart.rs:218
+msgid "Fan 1 {rpm} RPM"
+msgstr "Вент. 1 {rpm} об/мин"
+
+#: src/widgets/telemetry_chart.rs:219
+msgid "Fan 1 RPM"
+msgstr "Вент. 1 об/мин"
+
+#: src/widgets/telemetry_chart.rs:221
+msgid "Fan 2 {rpm} RPM"
+msgstr "Вент. 2 {rpm} об/мин"
+
+#: src/widgets/telemetry_chart.rs:222
+msgid "Fan 2 RPM"
+msgstr "Вент. 2 об/мин"
+
+#: src/widgets/telemetry_chart.rs:249
+msgid "Collecting live telemetry…"
+msgstr "Сбор телеметрии…"

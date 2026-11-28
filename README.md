@@ -13,11 +13,12 @@ The controller unifies fan telemetry and control, five-choice platform-profile a
 
 - `production/`: `thinkbook_21j8.ko` kernel module sources and host C unit tests (`control`, `transaction`, `supervisor`, `policy`, `profile_transaction`, `power`, `power_transport`).
 - `daemon/`: Pure C `libsystemd` (`sd-bus`/`sd-event`/`sd-json`) userspace controller core, `thinkbook-21j8d` D-Bus daemon, `thinkbookctl` CLI/restorer, C unit tests, and private-bus end-to-end test.
+- `gui/`: Optional Rust GTK4/libadwaita desktop GUI (`thinkbook-21j8-gui`) consuming the `Controller1` D-Bus interface, with live telemetry plotting, interactive fan curve editor, policy/power controls, and per-user presets (`~/.config/thinkbook-21j8/presets.json`).
 - `integration/dbus/`: System D-Bus policy, bus-activation unit, and Polkit action definitions for `io.github.el_file4138.ThinkBook21J8`.
 - `integration/ideapad/`: `bridge.patch`, `delegation.patch`, `thinkbook-bridge.h`, and structural tests for the bridged `ideapad-laptop.ko`.
 - `integration/systemd/`: `thinkbook-21j8-dbus.service`, opt-in `thinkbook-21j8-restore.service`, and `thinkbook-21j8-sleep` hook.
 - `packaging/ideapad-upstream/`: Verbatim upstream `v7.3.6` `ideapad-laptop.{c,h}` sources and pre-7.3.6 compatibility macros.
-- `packaging/rpm/`: Release tarball builder and Fedora RPM / `akmod` specs (`thinkbook-21j8`, `thinkbook-21j8-kmod`).
+- `packaging/rpm/`: Release tarball builders and Fedora RPM / `akmod` specs (`thinkbook-21j8`, `thinkbook-21j8-kmod`, `thinkbook-21j8-gui`).
 - `tools/`: Build-time kernel-glue and SUBE verification tests.
 - `docs/`: Hardware fact basis, investigation timeline, and sysfs/D-Bus/userspace interface specifications.
 
@@ -38,17 +39,28 @@ make daemon
 
 The default kernel build uses `packaging/ideapad-upstream/` and checks its version against `KDIR`. To build against a different kernel source tree, pass `KERNEL_SRC=/path/to/linux-X.Y.Z` (or `ALLOW_SOURCE_MISMATCH=1` when using the bundled `v7.3.6` source on an API-compatible kernel).
 
+Build the optional GTK4/libadwaita GUI (`gui/target/release/thinkbook-21j8-gui`, requires `rust`, `cargo`, `gtk4-devel`, and `libadwaita-devel`) and run its unit tests:
+
+```sh
+make gui
+make test-gui
+```
+
 ## Fedora Packaging (`akmod`)
 
-Build the source tarball and Fedora RPMs with `fedpkg` and `mock`:
+Build the source tarballs and Fedora RPMs with `fedpkg` and `mock`:
 
 ```sh
 packaging/rpm/build-tarball.sh 0.1.0
 (cd packaging/rpm/thinkbook-21j8 && fedpkg --release f45 mockbuild)
 (cd packaging/rpm/thinkbook-21j8-kmod && fedpkg --release f45 mockbuild)
+
+# Optional GTK4/libadwaita GUI RPM (vendored crates for offline mockbuild):
+packaging/rpm/build-gui-tarball.sh 0.1.0
+(cd packaging/rpm/thinkbook-21j8-gui && fedpkg --release f45 mockbuild)
 ```
 
-Installing `thinkbook-21j8` and `akmod-thinkbook-21j8` installs `/usr/lib/depmod.d/thinkbook-21j8.conf` (`override ideapad-laptop * extra/thinkbook-21j8`), `thinkbook-21j8d`, `thinkbookctl`, D-Bus/Polkit policies, builds and MOK-signs both modules via `akmods`, and keeps `thinkbook-21j8-restore.service` disabled by default.
+Installing `thinkbook-21j8` and `akmod-thinkbook-21j8` installs `/usr/lib/depmod.d/thinkbook-21j8.conf` (`override ideapad-laptop * extra/thinkbook-21j8`), `thinkbook-21j8d`, `thinkbookctl`, D-Bus/Polkit policies, builds and MOK-signs both modules via `akmods`, and keeps `thinkbook-21j8-restore.service` disabled by default. Installing `thinkbook-21j8-gui` adds the optional desktop launcher and `thinkbook-21j8-gui` binary without adding GUI dependencies to the headless `thinkbook-21j8` package.
 
 ## Runtime Activation
 

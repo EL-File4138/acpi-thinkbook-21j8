@@ -1,0 +1,1413 @@
+# Chinese (Simplified) translation for thinkbook-21j8-gui.
+# Copyright (C) 2026 ThinkBook 21J8 Maintainers
+# This file is distributed under the same license as the thinkbook-21j8-gui package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: thinkbook-21j8-gui 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-28 02:00+0100\n"
+"PO-Revision-Date: 2026-11-28 02:00+0100\n"
+"Last-Translator: ThinkBook 21J8 Maintainers\n"
+"Language-Team: Chinese (Simplified)\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/i18n.rs:142
+msgid "Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "风扇 1 {f1} RPM · 风扇 2 {f2} RPM"
+
+#: src/model.rs:47
+msgid "CPU package DTS"
+msgstr "CPU 封装温度 (DTS)"
+
+#: src/model.rs:48
+msgid "GPU die DTS"
+msgstr "GPU 核心温度 (DTS)"
+
+#: src/model.rs:49
+msgid "CPU board thermistor"
+msgstr "CPU 供电区热敏电阻"
+
+#: src/model.rs:50
+msgid "GPU board thermistor"
+msgstr "GPU 供电区热敏电阻"
+
+#: src/model.rs:51
+msgid "Battery charger thermistor"
+msgstr "充电电路热敏电阻"
+
+#: src/model.rs:52
+msgid "Chassis ambient sensor"
+msgstr "机身环境温度"
+
+#: src/model.rs:53
+msgid "USB 5V rail thermistor"
+msgstr "USB 5V 供电热敏电阻"
+
+#: src/model.rs:54
+msgid "Thermal sensor"
+msgstr "温度传感器"
+
+#: src/model.rs:60
+msgid "None (0)"
+msgstr "无 (0)"
+
+#: src/model.rs:64
+msgid "EPERM (operation not permitted)"
+msgstr "EPERM（无权限执行此操作）"
+
+#: src/model.rs:65
+msgid "EIO (firmware I/O error)"
+msgstr "EIO（固件通信错误）"
+
+#: src/model.rs:66
+msgid "EAGAIN (unstable reading, retry)"
+msgstr "EAGAIN（读数未稳定，请重试）"
+
+#: src/model.rs:67
+msgid "EBUSY (busy or blocked by active mode)"
+msgstr "EBUSY（设备正忙或受当前模式限制）"
+
+#: src/model.rs:68
+msgid "ENODEV (device or bridge unavailable)"
+msgstr "ENODEV（设备或驱动桥接不可用）"
+
+#: src/model.rs:69
+msgid "EINVAL (invalid argument)"
+msgstr "EINVAL（参数无效）"
+
+#: src/model.rs:70
+msgid "EOPNOTSUPP (unsupported firmware command)"
+msgstr "EOPNOTSUPP（固件不支持此命令）"
+
+#: src/model.rs:71
+msgid "EUCLEAN (firmware state mismatch / dirty)"
+msgstr "EUCLEAN（固件状态不一致，需要同步）"
+
+#: src/model.rs:72
+msgid "kernel error"
+msgstr "内核错误"
+
+#: src/model.rs:79 src/model.rs:350 src/model.rs:384 src/ui/overview.rs:27
+msgid "Low Power"
+msgstr "节能"
+
+#: src/model.rs:80 src/ui/overview.rs:28
+msgid "Quiet"
+msgstr "静音"
+
+#: src/model.rs:81 src/model.rs:348 src/model.rs:385 src/ui/overview.rs:29 src/ui/overview.rs:32
+msgid "Balanced"
+msgstr "均衡"
+
+#: src/model.rs:82
+msgid "Balanced Performance"
+msgstr "均衡性能"
+
+#: src/model.rs:83 src/model.rs:383 src/ui/overview.rs:31
+msgid "Performance"
+msgstr "性能"
+
+#: src/model.rs:84 src/ui/policy_power.rs:518
+msgid "Custom"
+msgstr "自定义"
+
+#: src/model.rs:85 src/model.rs:376 src/widgets/chassis_view.rs:342
+msgid "Unknown"
+msgstr "未知"
+
+#: src/model.rs:348
+msgid "3000 / 2900 RPM cap"
+msgstr "上限 3000 / 2900 RPM"
+
+#: src/model.rs:349
+msgid "Performance (SUBE=0)"
+msgstr "性能 (SUBE=0)"
+
+#: src/model.rs:349 src/model.rs:351 src/model.rs:353 src/model.rs:356
+msgid "3500 RPM cap"
+msgstr "上限 3500 RPM"
+
+#: src/model.rs:350 src/model.rs:352 src/model.rs:354 src/model.rs:357
+msgid "2000 RPM cap"
+msgstr "上限 2000 RPM"
+
+#: src/model.rs:351
+msgid "Intelligent / Performance"
+msgstr "智能 / 性能"
+
+#: src/model.rs:352
+msgid "Auto Quiet"
+msgstr "自动静音"
+
+#: src/model.rs:353
+msgid "Efficiency (iEPM)"
+msgstr "能效 (iEPM)"
+
+#: src/model.rs:354 src/model.rs:432
+msgid "Benchmark"
+msgstr "基准测试"
+
+#: src/model.rs:355 src/model.rs:455
+msgid "Gaming"
+msgstr "游戏"
+
+#: src/model.rs:355
+msgid "3900 RPM cap"
+msgstr "上限 3900 RPM"
+
+#: src/model.rs:356
+msgid "Performance Variant"
+msgstr "性能挡位"
+
+#: src/model.rs:357
+msgid "Quiet Variant"
+msgstr "静音挡位"
+
+#: src/model.rs:358
+msgid "Enhanced Performance (SUBE=1)"
+msgstr "增强性能 (SUBE=1)"
+
+#: src/model.rs:358
+msgid "4400 RPM cap"
+msgstr "上限 4400 RPM"
+
+#: src/model.rs:359
+msgid "Unknown Table"
+msgstr "未知温控表"
+
+#: src/model.rs:359
+msgid "Undocumented cap"
+msgstr "未知上限"
+
+#: src/model.rs:365
+msgid "Standard (STD)"
+msgstr "标准 (STD)"
+
+#: src/model.rs:366
+msgid "Fan Boost (VFBC)"
+msgstr "风扇强冷 (VFBC)"
+
+#: src/model.rs:367
+msgid "Hidden Mode (VMYH)"
+msgstr "隐藏模式 (VMYH)"
+
+#: src/model.rs:368
+msgid "Thermal Boost (VSTP)"
+msgstr "散热增强 (VSTP)"
+
+#: src/model.rs:369
+msgid "Adaptive Power (VAPM)"
+msgstr "动态功耗分配 (VAPM)"
+
+#: src/model.rs:370
+msgid "Auto Quiet (VAQM)"
+msgstr "自动静音 (VAQM)"
+
+#: src/model.rs:371
+msgid "Efficiency (VIEP)"
+msgstr "能效优先 (VIEP)"
+
+#: src/model.rs:372
+msgid "Benchmark (VIBS)"
+msgstr "基准模式 (VIBS)"
+
+#: src/model.rs:373
+msgid "Hidden Flag (VAAA)"
+msgstr "隐藏标志 (VAAA)"
+
+#: src/model.rs:374
+msgid "Multi-Mode Control (VMMC)"
+msgstr "多模式控制 (VMMC)"
+
+#: src/model.rs:375
+msgid "Intelligent Cooling (VAIM)"
+msgstr "智能散热 (VAIM)"
+
+#: src/model.rs:386 src/model.rs:392 src/model.rs:410 src/model.rs:419
+msgid "Other"
+msgstr "其他"
+
+#: src/model.rs:389 src/model.rs:417 src/ui/policy_power.rs:155
+msgid "Mode 1"
+msgstr "模式 1"
+
+#: src/model.rs:390 src/model.rs:418 src/ui/policy_power.rs:155
+msgid "Mode 2"
+msgstr "模式 2"
+
+#: src/model.rs:391 src/model.rs:395 src/model.rs:416 src/ui/policy_power.rs:155
+msgid "Off"
+msgstr "关"
+
+#: src/model.rs:396 src/model.rs:400 src/widgets/chassis_view.rs:912
+msgid "Active"
+msgstr "已开启"
+
+#: src/model.rs:399
+msgid "Default"
+msgstr "默认"
+
+#: src/model.rs:407
+msgid "Performance (0x2)"
+msgstr "性能 (0x2)"
+
+#: src/model.rs:408
+msgid "Low Power (0x3)"
+msgstr "节能 (0x3)"
+
+#: src/model.rs:409
+msgid "Balanced (0xf)"
+msgstr "均衡 (0xf)"
+
+#: src/model.rs:425
+msgid "Standard bit"
+msgstr "标准位"
+
+#: src/model.rs:426
+msgid "Fan boost"
+msgstr "风扇强冷"
+
+#: src/model.rs:427
+msgid "Hidden mode"
+msgstr "隐藏模式"
+
+#: src/model.rs:428
+msgid "Thermal boost"
+msgstr "散热增强"
+
+#: src/model.rs:429
+msgid "Adaptive power"
+msgstr "动态功耗分配"
+
+#: src/model.rs:430
+msgid "Auto quiet"
+msgstr "自动静音"
+
+#: src/model.rs:431
+msgid "Efficiency"
+msgstr "能效优先"
+
+#: src/model.rs:433
+msgid "Hidden flag"
+msgstr "隐藏标志"
+
+#: src/model.rs:434
+msgid "Multi-mode"
+msgstr "多模式"
+
+#: src/model.rs:435
+msgid "Intelligent cooling"
+msgstr "智能散热"
+
+#: src/model.rs:436
+msgid "Status bit"
+msgstr "状态位"
+
+#: src/model.rs:443
+msgid "Diverged from last write — adopt state first"
+msgstr "与上次写入状态不一致，请先同步当前固件状态"
+
+#: src/model.rs:447
+msgid "Canonical {profile} profile"
+msgstr "标准{profile}模式"
+
+#: src/model.rs:469
+msgid "Intelligent"
+msgstr "智能"
+
+#: src/model.rs:487
+msgid "Unknown base"
+msgstr "未知基础模式"
+
+#: src/model.rs:489
+msgid "Custom ({base} · FCMO 0x{fcmo})"
+msgstr "自定义（{base} · FCMO 0x{fcmo}）"
+
+#: src/model.rs:494
+msgid "Custom ({base} + {reasons})"
+msgstr "自定义（{base} + {reasons}）"
+
+#: src/model.rs:499
+msgid "Waiting for firmware state"
+msgstr "正在读取固件状态"
+
+#: src/model.rs:704
+msgid "Base profile owns Auto Quiet (VAQM); omit VAQM or keep the current base profile."
+msgstr "基础模式已托管自动静音（VAQM）；请省略 VAQM 或将基础模式设为“保持当前”。"
+
+#: src/model.rs:709
+msgid "Performance profile requires Enhanced Performance (SUBE) enabled."
+msgstr "高性能模式要求开启增强性能（SUBE）。"
+
+#: src/model.rs:714
+msgid "Balanced Performance requires Enhanced Performance (SUBE) disabled."
+msgstr "均衡性能模式要求关闭增强性能（SUBE）。"
+
+#: src/model.rs:721
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Auto Quiet (VAQM) is active."
+msgstr "启用自动静音（VAQM）时，固件会自动清除智能散热（VAIM）。"
+
+#: src/model.rs:726
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Adaptive Power (VAPM) is active."
+msgstr "启用自适应功耗（VAPM）时，固件会自动清除智能散热（VAIM）。"
+
+#: src/model.rs:772
+msgid "Quiet base profile enables Auto Quiet (VAQM) automatically; turn VAQM on or pick another base profile."
+msgstr "静音基础模式会自动开启自动静音（VAQM）；请打开 VAQM 或改选其他基础模式。"
+
+#: src/model.rs:779
+msgid "Auto Quiet (VAQM) cannot be enabled under {profile} (firmware clears VAQM); turn VAQM off, or select Quiet or Keep current."
+msgstr "{profile}基础模式下无法开启自动静音（VAQM，固件会将其清除）；请关闭 VAQM，或改选“静音”/“保持当前”。"
+
+#: src/model.rs:788
+msgid "Performance base profile requires Enhanced Performance (SUBE) enabled; turn SUBE on or select Balanced Performance."
+msgstr "高性能基础模式要求开启增强性能（SUBE）；请打开 SUBE 或改选“均衡性能”。"
+
+#: src/model.rs:796
+msgid "Balanced Performance requires Enhanced Performance (SUBE) disabled; turn SUBE off or select Performance."
+msgstr "均衡性能模式要求关闭增强性能（SUBE）；请关闭 SUBE 或改选“高性能”。"
+
+#: src/model.rs:809
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Auto Quiet (VAQM) is active; disable one of them."
+msgstr "启用自动静音（VAQM）时，固件会清除智能散热（VAIM）；请关闭其中一项。"
+
+#: src/model.rs:817
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Adaptive Power (VAPM) is active; disable one of them."
+msgstr "启用自适应功耗（VAPM）时，固件会清除智能散热（VAIM）；请关闭其中一项。"
+
+#: src/model.rs:1072
+msgid "Fans: Automatic"
+msgstr "风扇：自动"
+
+#: src/model.rs:1076
+msgid "Fans: Timed {f1} / {f2} RPM ({secs}s)"
+msgstr "风扇：定时定速 {f1} / {f2} RPM（{secs} 秒）"
+
+#: src/model.rs:1085
+msgid "Fans: Manual {f1} / {f2} RPM"
+msgstr "风扇：手动定速 {f1} / {f2} RPM"
+
+#: src/model.rs:1091
+msgid "Fans: Custom Curves"
+msgstr "风扇：自定义曲线"
+
+#: src/model.rs:1097
+msgid "Profile: {profile}"
+msgstr "模式：{profile}"
+
+#: src/model.rs:1103
+msgid "CPL: {cpl1} / {cpl2} W"
+msgstr "功耗墙：{cpl1} / {cpl2} W"
+
+#: src/presets.rs:46
+msgid "Enter a preset name."
+msgstr "请输入预设名称。"
+
+#: src/presets.rs:50
+msgid "Use {max} characters or fewer for the preset name."
+msgstr "预设名称不能超过 {max} 个字符。"
+
+#: src/presets.rs:56
+msgid "Start the preset name with a letter or number, not a period."
+msgstr "预设名称必须以字母、数字或汉字开头，不能以点号开头。"
+
+#: src/presets.rs:62
+msgid "Remove slashes and control characters from the preset name."
+msgstr "预设名称不能包含斜杠或控制字符。"
+
+#: src/ui/fans.rs:155
+msgid "Waiting for status…"
+msgstr "正在获取状态…"
+
+#: src/ui/fans.rs:168
+msgid "Firmware Control"
+msgstr "EC 自动控制"
+
+#: src/ui/fans.rs:171
+msgid "Automatic fan control"
+msgstr "自动风扇控制"
+
+#: src/ui/fans.rs:172
+msgid "Embedded controller manages fan speeds"
+msgstr "由 EC 按固件温控表自动调节转速"
+
+#: src/ui/fans.rs:175 src/ui/window.rs:131
+msgid "Use Automatic"
+msgstr "切换为自动"
+
+#: src/ui/fans.rs:190
+msgid "Automatic"
+msgstr "自动"
+
+#: src/ui/fans.rs:195
+msgid "Manual Speed Override"
+msgstr "手动定速"
+
+#: src/ui/fans.rs:196
+msgid "100 RPM steps (0 stops fan). Bypasses firmware thermal escalation."
+msgstr "步进 100 RPM（0 为停转）。手动定速会绕过固件自动温控提速。"
+
+#: src/ui/fans.rs:201 src/ui/fans.rs:247
+msgid "Fan 1 (CPU)"
+msgstr "风扇 1 (CPU)"
+
+#: src/ui/fans.rs:202 src/ui/fans.rs:249
+msgid "Fan 2 (GPU)"
+msgstr "风扇 2 (GPU)"
+
+#: src/ui/fans.rs:205
+msgid "Link fans"
+msgstr "双风扇同步调速"
+
+#: src/ui/fans.rs:210
+msgid "Auto-revert timer"
+msgstr "定时恢复自动"
+
+#: src/ui/fans.rs:211
+msgid "Return to automatic control after duration"
+msgstr "倒计时结束后自动恢复为 EC 自动控速"
+
+#: src/ui/fans.rs:224
+msgid "Duration (seconds)"
+msgstr "持续时间（秒）"
+
+#: src/ui/fans.rs:237 src/widgets/chassis_view.rs:287
+msgid "Manual"
+msgstr "手动"
+
+#: src/ui/fans.rs:242
+msgid "Fan Curves"
+msgstr "风扇曲线"
+
+#: src/ui/fans.rs:284
+msgid "Curves"
+msgstr "曲线"
+
+#: src/ui/fans.rs:414
+msgid "Active: Timed ({secs} s) · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "当前：定时定速 ({secs} 秒) · 风扇 1 {f1} RPM · 风扇 2 {f2} RPM"
+
+#: src/ui/fans.rs:425
+msgid "Active: Curve (gen {gen}) · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "当前：自定义曲线 (#{gen}) · 风扇 1 {f1} RPM · 风扇 2 {f2} RPM"
+
+#: src/ui/fans.rs:433
+msgid "Active: Manual · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "当前：手动定速 · 风扇 1 {f1} RPM · 风扇 2 {f2} RPM"
+
+#: src/ui/fans.rs:437
+msgid "Active: Automatic · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "当前：自动 · 风扇 1 {f1} RPM · 风扇 2 {f2} RPM"
+
+#: src/ui/fans.rs:446
+msgid "Embedded controller is active"
+msgstr "当前由 EC 自动控速"
+
+#: src/ui/fans.rs:449
+msgid "Switch back to embedded controller fan table"
+msgstr "恢复为 EC 默认风扇温控表"
+
+#: src/ui/fans.rs:614
+msgid "Timed override modified"
+msgstr "定时定速已修改"
+
+#: src/ui/fans.rs:616
+msgid "Manual fan targets modified"
+msgstr "手动转速已修改"
+
+#: src/ui/fans.rs:622
+msgid "Fan curves modified"
+msgstr "风扇曲线已修改"
+
+#: src/ui/fans.rs:931
+msgid "Point"
+msgstr "节点"
+
+#: src/ui/fans.rs:964 src/widgets/curve_editor.rs:1157
+msgid "Smooth"
+msgstr "平滑"
+
+#: src/ui/fans.rs:966 src/widgets/curve_editor.rs:1158
+msgid "Corner"
+msgstr "折点"
+
+#: src/ui/fans.rs:974
+msgid "Defaults"
+msgstr "恢复默认"
+
+#: src/ui/fans.rs:976
+msgid "Load default curve points for this fan"
+msgstr "恢复此风扇的默认温控曲线"
+
+#: src/ui/fans.rs:990
+msgid "Click curve to add · Drag outside grid or press Delete to remove · Shift locks axis"
+msgstr "点击曲线添加节点 · 拖出网格或按 Delete 删除 · 按住 Shift 锁定坐标轴"
+
+#: src/ui/fans.rs:1013
+msgid "Temperature sensor"
+msgstr "参考温度传感器"
+
+#: src/ui/fans.rs:1019
+msgid "Spin-down hysteresis (°C)"
+msgstr "降速回差 (°C)"
+
+#: src/ui/fans.rs:1026
+msgid "Ramp-up delay (ms)"
+msgstr "提速延迟 (ms)"
+
+#: src/ui/fans.rs:1033
+msgid "Ramp-down delay (ms)"
+msgstr "降速延迟 (ms)"
+
+#: src/ui/modified_bar.rs:38
+msgid "Modified"
+msgstr "已修改"
+
+#: src/ui/modified_bar.rs:41
+msgid "Reset"
+msgstr "重置"
+
+#: src/ui/modified_bar.rs:45 src/ui/persistence.rs:277
+msgid "Apply"
+msgstr "应用"
+
+#: src/ui/overview.rs:30
+msgid "Balanced Perf"
+msgstr "均衡性能"
+
+#: src/ui/overview.rs:76
+msgid "Performance Profile"
+msgstr "性能模式"
+
+#: src/ui/overview.rs:80
+msgid "Connecting…"
+msgstr "正在连接…"
+
+#: src/ui/overview.rs:198
+msgid "Thermal Map"
+msgstr "散热视图"
+
+#: src/ui/overview.rs:206 src/ui/window.rs:429
+msgid "Live Telemetry"
+msgstr "实时监控"
+
+#: src/ui/overview.rs:264
+msgid "Driver unavailable"
+msgstr "驱动未就绪"
+
+#: src/ui/persistence.rs:81
+msgid "User Presets"
+msgstr "我的预设"
+
+#: src/ui/persistence.rs:89
+msgid "Preset name"
+msgstr "预设名称"
+
+#: src/ui/persistence.rs:92
+msgid "Editor drafts"
+msgstr "当前编辑内容"
+
+#: src/ui/persistence.rs:92
+msgid "Live hardware"
+msgstr "当前硬件状态"
+
+#: src/ui/persistence.rs:96
+msgid "Source"
+msgstr "保存来源"
+
+#: src/ui/persistence.rs:101
+msgid "Include CPU power limits"
+msgstr "同时保存 CPU 功耗限制"
+
+#: src/ui/persistence.rs:102
+msgid "Omitted in Manual fan mode"
+msgstr "手动定速模式下不保存功耗限制"
+
+#: src/ui/persistence.rs:117
+msgid "Save Preset"
+msgstr "保存预设"
+
+#: src/ui/persistence.rs:133
+msgid "Boot & Resume Configuration"
+msgstr "开机与唤醒自动恢复"
+
+#: src/ui/persistence.rs:137
+msgid "Not saved"
+msgstr "未保存"
+
+#: src/ui/persistence.rs:161
+msgid "Clear"
+msgstr "清除"
+
+#: src/ui/persistence.rs:163
+msgid "Apply Saved"
+msgstr "应用已保存配置"
+
+#: src/ui/persistence.rs:166
+msgid "Save Live"
+msgstr "保存当前状态"
+
+#: src/ui/persistence.rs:167
+msgid "Save Drafts"
+msgstr "保存当前编辑"
+
+#: src/ui/persistence.rs:223
+msgid "No saved configuration"
+msgstr "暂无已保存的配置"
+
+#: src/ui/persistence.rs:225
+msgid "// No /etc/thinkbook-21j8/controller.json saved yet."
+msgstr "// 尚未保存 /etc/thinkbook-21j8/controller.json。"
+
+#: src/ui/persistence.rs:231
+msgid "Saved JSON present"
+msgstr "已保存配置文件"
+
+#: src/ui/persistence.rs:244
+msgid "Preset Store Error"
+msgstr "预设读取错误"
+
+#: src/ui/persistence.rs:259
+msgid "No presets saved"
+msgstr "暂无已保存的预设"
+
+#: src/ui/persistence.rs:273
+msgid "Load"
+msgstr "载入"
+
+#: src/ui/persistence.rs:274
+msgid "Load into the Fans and Policy & Power tabs without changing hardware"
+msgstr "载入到“风扇”和“策略与功耗”页面，暂不写入硬件"
+
+#: src/ui/persistence.rs:279
+msgid "Apply this preset directly to hardware"
+msgstr "立即将此预设应用到硬件"
+
+#: src/ui/persistence.rs:283
+msgid "Delete preset"
+msgstr "删除预设"
+
+#: src/ui/policy_power.rs:96
+msgid "Thermal Policy"
+msgstr "散热策略"
+
+#: src/ui/policy_power.rs:99 src/ui/policy_power.rs:226
+msgid "Waiting…"
+msgstr "等待中…"
+
+#: src/ui/policy_power.rs:104
+msgid "Keep current"
+msgstr "保持不变"
+
+#: src/ui/policy_power.rs:110
+msgid "Base profile"
+msgstr "基础模式"
+
+#: src/ui/policy_power.rs:116
+msgid "Firmware overlays"
+msgstr "固件附加选项"
+
+#: src/ui/policy_power.rs:117
+msgid "Lenovo DYTC overlay flags and BIOS-enhanced performance (SUBE)"
+msgstr "联想 DYTC 附加标志与 BIOS 增强性能 (SUBE)"
+
+#: src/ui/policy_power.rs:124
+msgid "Gaming mode"
+msgstr "游戏模式"
+
+#: src/ui/policy_power.rs:125
+msgid "Raises automatic EC fan ceiling to 3900 RPM (FCMO 0x08)"
+msgstr "将 EC 自动风扇上限提升至 3900 RPM (FCMO 0x08)"
+
+#: src/ui/policy_power.rs:130
+msgid "Thermal boost (VSTP)"
+msgstr "散热增强 (VSTP)"
+
+#: src/ui/policy_power.rs:131
+msgid "Sustained thermal performance overlay; raises firmware thermal envelope"
+msgstr "放宽持续散热上限，提升高负载下的性能释放"
+
+#: src/ui/policy_power.rs:136
+msgid "Adaptive power (VAPM)"
+msgstr "动态功耗分配 (VAPM)"
+
+#: src/ui/policy_power.rs:137
+msgid "Firmware adaptive power distribution across CPU and GPU; clears Intelligent cooling"
+msgstr "在 CPU 与 GPU 间动态分配功耗；启用时会清除智能散热（VAIM）"
+
+#: src/ui/policy_power.rs:142
+msgid "Auto quiet (VAQM)"
+msgstr "自动静音 (VAQM)"
+
+#: src/ui/policy_power.rs:143
+msgid "Caps automatic EC fans at 2000 RPM; owned by base profile and clears Intelligent cooling"
+msgstr "将 EC 自动风扇限制在 2000 RPM；由基础模式托管，启用时会清除智能散热（VAIM）"
+
+#: src/ui/policy_power.rs:148
+msgid "Efficiency mode (VIEP / iEPM)"
+msgstr "能效优先 (VIEP / iEPM)"
+
+#: src/ui/policy_power.rs:149
+msgid "Intelligent energy efficiency tuning (3500 RPM EC cap)"
+msgstr "智能能效调节（EC 风扇上限 3500 RPM）"
+
+#: src/ui/policy_power.rs:152
+msgid "Benchmark mode (VIBS)"
+msgstr "基准模式 (VIBS)"
+
+#: src/ui/policy_power.rs:153
+msgid "Firmware benchmark profile flag (2000 RPM EC cap)"
+msgstr "固件基准测试模式标志（EC 风扇上限 2000 RPM）"
+
+#: src/ui/policy_power.rs:158
+msgid "Intelligent cooling (VAIM / SAIM)"
+msgstr "智能散热 (VAIM / SAIM)"
+
+#: src/ui/policy_power.rs:159
+msgid "Adaptive cooling modes 1–2; cleared by firmware when VAQM or VAPM is active"
+msgstr "自适应散热模式 1–2；开启 VAQM 或 VAPM 时会被固件自动清除"
+
+#: src/ui/policy_power.rs:166
+msgid "Enhanced performance (SUBE)"
+msgstr "增强性能 (SUBE)"
+
+#: src/ui/policy_power.rs:167
+msgid "BIOS NVS flag raising Performance EC fan cap from 3500 to 4400 RPM (FCMO 0x0b); required by Performance base"
+msgstr "BIOS NVS 标志，将高性能模式 EC 风扇上限由 3500 提至 4400 RPM（FCMO 0x0b）；高性能基础模式必需"
+
+#: src/ui/policy_power.rs:193
+msgid "Firmware registers"
+msgstr "固件寄存器"
+
+#: src/ui/policy_power.rs:194
+msgid "Waiting for ACPI RegionField state…"
+msgstr "正在读取 ACPI RegionField 状态…"
+
+#: src/ui/policy_power.rs:203
+msgid "Adopt State"
+msgstr "同步固件状态"
+
+#: src/ui/policy_power.rs:204
+msgid "Adopt current firmware register state"
+msgstr "以当前固件寄存器状态为准并解除锁定"
+
+#: src/ui/policy_power.rs:205
+msgid "Run Recovery"
+msgstr "执行恢复"
+
+#: src/ui/policy_power.rs:207
+msgid "Complete interrupted SUBE or Gaming transition"
+msgstr "完成上次中断的 SUBE 或游戏模式切换"
+
+#: src/ui/policy_power.rs:220
+msgid "CPU Power Limits"
+msgstr "CPU 功耗限制"
+
+#: src/ui/policy_power.rs:221
+msgid "Intel RAPL MMIO · CPL1 35–95 W · CPL2 35–115 W · CPL2 ≥ CPL1"
+msgstr "Intel RAPL MMIO · CPL1 35–95 W · CPL2 35–115 W · CPL2 ≥ CPL1"
+
+#: src/ui/policy_power.rs:232
+msgid "Sustained (CPL1)"
+msgstr "持续功耗 (CPL1)"
+
+#: src/ui/policy_power.rs:234
+msgid "Short burst (CPL2)"
+msgstr "短时峰值 (CPL2)"
+
+#: src/ui/policy_power.rs:252
+msgid "Adopt Limits"
+msgstr "同步功耗设置"
+
+#: src/ui/policy_power.rs:253
+msgid "Adopt current firmware power limits"
+msgstr "以当前固件功耗限制为准并解除锁定"
+
+#: src/ui/policy_power.rs:475 src/ui/policy_power.rs:514
+msgid "Unavailable"
+msgstr "不可用"
+
+#: src/ui/policy_power.rs:484
+msgid "none"
+msgstr "无"
+
+#: src/ui/policy_power.rs:516
+msgid "Dirty"
+msgstr "已偏离"
+
+#: src/ui/policy_power.rs:520
+msgid "Firmware"
+msgstr "固件管理"
+
+#: src/ui/policy_power.rs:535
+msgid "Blocked while fans are in manual mode."
+msgstr "风扇处于手动定速模式时不可修改功耗限制。"
+
+#: src/ui/policy_power.rs:538
+msgid "Power limits changed externally. Adopt current limits first."
+msgstr "功耗限制已被外部更改，请先同步当前设置。"
+
+#: src/ui/policy_power.rs:544
+msgid "Power limit writes are disabled by the driver."
+msgstr "驱动当前禁止写入功耗限制。"
+
+#: src/ui/policy_power.rs:642 src/ui/policy_power.rs:669
+msgid "Conflicting policy settings"
+msgstr "策略组合冲突"
+
+#: src/ui/policy_power.rs:677
+msgid "Policy & power modified"
+msgstr "策略与功耗已修改"
+
+#: src/ui/policy_power.rs:683
+msgid "Thermal policy modified"
+msgstr "散热策略已修改"
+
+#: src/ui/policy_power.rs:687
+msgid "Power limits modified"
+msgstr "功耗限制已修改"
+
+#: src/ui/window.rs:59 src/ui/window.rs:404
+msgid "ThinkBook 21J8 Controller"
+msgstr "ThinkBook 21J8 控制器"
+
+#: src/ui/window.rs:78
+msgid "_Preferences"
+msgstr "首选项(_P)"
+
+#: src/ui/window.rs:82
+msgid "_About ThinkBook 21J8 Controller"
+msgstr "关于 ThinkBook 21J8 控制器(_A)"
+
+#: src/ui/window.rs:91
+msgid "Main Menu"
+msgstr "主菜单"
+
+#: src/ui/window.rs:96
+msgid "Refresh"
+msgstr "刷新"
+
+#: src/ui/window.rs:123
+msgid "Daemon unavailable"
+msgstr "后台服务不可用"
+
+#: src/ui/window.rs:124
+msgid "Reconnect"
+msgstr "重新连接"
+
+#: src/ui/window.rs:126 src/ui/window.rs:586
+msgid "Controller driver not loaded"
+msgstr "控制器内核驱动未加载"
+
+#: src/ui/window.rs:128
+msgid "Read-only mode (enable_control=0)"
+msgstr "只读模式 (enable_control=0)"
+
+#: src/ui/window.rs:130
+msgid "Thermal safety override active"
+msgstr "高温保护已接管风扇"
+
+#: src/ui/window.rs:133
+msgid "Thermal policy changed externally"
+msgstr "散热策略已被外部修改"
+
+#: src/ui/window.rs:134 src/ui/window.rs:137
+msgid "Adopt"
+msgstr "同步"
+
+#: src/ui/window.rs:136
+msgid "Power limits changed externally"
+msgstr "功耗限制已被外部修改"
+
+#: src/ui/window.rs:208
+msgid "Overview"
+msgstr "概览"
+
+#: src/ui/window.rs:211
+msgid "Fans"
+msgstr "风扇"
+
+#: src/ui/window.rs:217
+msgid "Policy & Power"
+msgstr "策略与功耗"
+
+#: src/ui/window.rs:224
+msgid "Presets & Boot"
+msgstr "预设与启动"
+
+#: src/ui/window.rs:409
+msgid "Fan, thermal policy, and CPU power limit controller for Lenovo ThinkBook 16p Gen 4 (21J8)."
+msgstr "适用于联想 ThinkBook 16p Gen 4 (21J8) 的风扇、散热策略与 CPU 功耗控制工具。"
+
+#: src/ui/window.rs:422
+msgid "Preferences"
+msgstr "首选项"
+
+#: src/ui/window.rs:436
+msgid "0.5 s"
+msgstr "0.5 秒"
+
+#: src/ui/window.rs:436
+msgid "1 s"
+msgstr "1 秒"
+
+#: src/ui/window.rs:436
+msgid "2 s"
+msgstr "2 秒"
+
+#: src/ui/window.rs:436
+msgid "5 s"
+msgstr "5 秒"
+
+#: src/ui/window.rs:439
+msgid "Refresh interval"
+msgstr "刷新间隔"
+
+#: src/ui/window.rs:440
+msgid "How often telemetry is sampled while the window is visible"
+msgstr "窗口显示时的数据采样与刷新频率"
+
+#: src/ui/window.rs:449
+msgid "30 s"
+msgstr "30 秒"
+
+#: src/ui/window.rs:449
+msgid "60 s"
+msgstr "60 秒"
+
+#: src/ui/window.rs:449
+msgid "2 min"
+msgstr "2 分钟"
+
+#: src/ui/window.rs:449
+msgid "5 min"
+msgstr "5 分钟"
+
+#: src/ui/window.rs:452
+msgid "History window"
+msgstr "图表时间跨度"
+
+#: src/ui/window.rs:453
+msgid "Time span kept in the live telemetry chart"
+msgstr "实时监控图表中保留的历史时长"
+
+#: src/ui/window.rs:459
+msgid "Show area fill"
+msgstr "曲线下方渐变填充"
+
+#: src/ui/window.rs:460
+msgid "Fill translucent gradients under chart curves"
+msgstr "在监控曲线下方显示半透明渐变阴影"
+
+#: src/ui/window.rs:465
+msgid "Animate fans and airflow"
+msgstr "风扇与气流动画"
+
+#: src/ui/window.rs:466
+msgid "Rotate fan blades and animate airflow on the thermal map"
+msgstr "在散热视图中按转速旋转扇叶并显示进出风动画"
+
+#: src/ui/window.rs:478
+msgid "Appearance"
+msgstr "外观"
+
+#: src/ui/window.rs:480
+msgid "System"
+msgstr "跟随系统"
+
+#: src/ui/window.rs:480
+msgid "Light"
+msgstr "浅色"
+
+#: src/ui/window.rs:480
+msgid "Dark"
+msgstr "深色"
+
+#: src/ui/window.rs:483
+msgid "Color scheme"
+msgstr "主题配色"
+
+#: src/ui/window.rs:582
+msgid "Authorization denied"
+msgstr "授权被拒绝"
+
+#: src/ui/window.rs:583
+msgid "Read-only mode active (enable_control=0)"
+msgstr "当前处于只读模式 (enable_control=0)"
+
+#: src/ui/window.rs:584
+msgid "State changed externally — adopt first"
+msgstr "硬件状态已被外部修改，请先同步"
+
+#: src/ui/window.rs:585
+msgid "Busy: {msg}"
+msgstr "设备忙：{msg}"
+
+#: src/ui/window.rs:588 src/ui/window.rs:609
+msgid "Daemon unavailable: {msg}"
+msgstr "后台服务不可用：{msg}"
+
+#: src/ui/window.rs:591
+msgid "Invalid setting: {msg}"
+msgstr "设置无效：{msg}"
+
+#: src/ui/window.rs:741 src/ui/window.rs:774
+msgid "Not connected to thinkbook-21j8d daemon."
+msgstr "尚未连接到 thinkbook-21j8d 后台服务。"
+
+#: src/ui/window.rs:765
+msgid "Profile switched to {profile}"
+msgstr "性能模式已切换为“{profile}”"
+
+#: src/ui/window.rs:813
+msgid "Fans returned to firmware automatic mode"
+msgstr "风扇已恢复为 EC 自动控制"
+
+#: src/ui/window.rs:814
+msgid "Manual fan targets applied"
+msgstr "已应用手动风扇转速"
+
+#: src/ui/window.rs:815
+msgid "Timed manual override started"
+msgstr "已启动定时手动定速"
+
+#: src/ui/window.rs:816
+msgid "Fan curves applied"
+msgstr "已应用自定义风扇曲线"
+
+#: src/ui/window.rs:860
+msgid "Thermal policy applied"
+msgstr "已应用散热策略"
+
+#: src/ui/window.rs:861
+msgid "CPU power limits applied"
+msgstr "已应用 CPU 功耗限制"
+
+#: src/ui/window.rs:862
+msgid "Policy and power limits applied"
+msgstr "已应用散热策略与功耗限制"
+
+#: src/ui/window.rs:863
+msgid "Firmware policy adopted"
+msgstr "已同步当前固件散热策略"
+
+#: src/ui/window.rs:864
+msgid "Policy recovery completed"
+msgstr "策略恢复已完成"
+
+#: src/ui/window.rs:865
+msgid "Firmware power limits adopted"
+msgstr "已同步当前固件功耗限制"
+
+#: src/ui/window.rs:932
+msgid "Controller is unavailable; cannot snapshot live hardware."
+msgstr "控制器不可用，无法读取当前硬件状态。"
+
+#: src/ui/window.rs:1004
+msgid "Invalid preset '{name}': {err}"
+msgstr "预设“{name}”无效：{err}"
+
+#: src/ui/window.rs:1015
+msgid "Loaded '{name}' into editors (review and Apply to write hardware)"
+msgstr "已将“{name}”载入编辑器，确认后点击“应用”即可生效"
+
+#: src/ui/window.rs:1033
+msgid "Preset applied to hardware"
+msgstr "已将预设应用到硬件"
+
+#: src/ui/window.rs:1077
+msgid "Saved preset '{name}' (power omitted in manual mode)"
+msgstr "已保存预设“{name}”（手动定速模式下未包含功耗限制）"
+
+#: src/ui/window.rs:1082
+msgid "Saved preset '{name}'"
+msgstr "已保存预设“{name}”"
+
+#: src/ui/window.rs:1104
+msgid "Deleted preset '{name}'"
+msgstr "已删除预设“{name}”"
+
+#: src/ui/window.rs:1108
+msgid "Preset not found"
+msgstr "找不到指定预设"
+
+#: src/ui/window.rs:1110
+msgid "Preset store unavailable"
+msgstr "预设文件不可用"
+
+#: src/ui/window.rs:1133
+msgid "Saved system configuration (power omitted in manual mode)"
+msgstr "已保存系统配置（手动定速模式下未包含功耗限制）"
+
+#: src/ui/window.rs:1135
+msgid "Saved /etc/thinkbook-21j8/controller.json"
+msgstr "已保存 /etc/thinkbook-21j8/controller.json"
+
+#: src/ui/window.rs:1145
+msgid "Restored saved system configuration"
+msgstr "已应用保存的系统配置"
+
+#: src/ui/window.rs:1161
+msgid "Cleared /etc/thinkbook-21j8/controller.json"
+msgstr "已清除 /etc/thinkbook-21j8/controller.json"
+
+#: src/widgets/chassis_view.rs:282
+msgid "Safety"
+msgstr "安全保护"
+
+#: src/widgets/chassis_view.rs:285 src/widgets/chassis_view.rs:289
+msgid "Auto"
+msgstr "自动"
+
+#: src/widgets/chassis_view.rs:286
+msgid "Curve"
+msgstr "曲线"
+
+#: src/widgets/chassis_view.rs:288
+msgid "Timed"
+msgstr "定时"
+
+#: src/widgets/chassis_view.rs:297
+msgid "Safety · {rpm} RPM"
+msgstr "高温保护 · {rpm} RPM"
+
+#: src/widgets/chassis_view.rs:299
+msgid "Safety override"
+msgstr "高温保护接管"
+
+#: src/widgets/chassis_view.rs:303 src/widgets/chassis_view.rs:331
+msgid "Firmware managed"
+msgstr "固件自动控速"
+
+#: src/widgets/chassis_view.rs:311
+msgid "Timed {secs}s · {rpm} RPM"
+msgstr "定时 {secs} 秒 · {rpm} RPM"
+
+#: src/widgets/chassis_view.rs:318 src/widgets/chassis_view.rs:329
+msgid "Target {rpm} RPM"
+msgstr "目标 {rpm} RPM"
+
+#: src/widgets/chassis_view.rs:320
+msgid "Curve active"
+msgstr "曲线控速中"
+
+#: src/widgets/chassis_view.rs:337
+msgid "Charging"
+msgstr "充电中"
+
+#: src/widgets/chassis_view.rs:338
+msgid "Discharging"
+msgstr "放电中"
+
+#: src/widgets/chassis_view.rs:339
+msgid "Full"
+msgstr "已充满"
+
+#: src/widgets/chassis_view.rs:340
+msgid "Not charging"
+msgstr "未充电"
+
+#: src/widgets/chassis_view.rs:434 src/widgets/chassis_view.rs:435 src/widgets/chassis_view.rs:436
+msgid "Waiting"
+msgstr "等待中"
+
+#: src/widgets/chassis_view.rs:587
+msgid "REAR I/O · DC-IN"
+msgstr "后置接口 · 电源"
+
+#: src/widgets/chassis_view.rs:807
+msgid "AMBIENT"
+msgstr "环境"
+
+#: src/widgets/chassis_view.rs:854
+msgid "BATTERY PACK"
+msgstr "电池组"
+
+#: src/widgets/chassis_view.rs:860
+msgid "SPK L"
+msgstr "左扬声器"
+
+#: src/widgets/chassis_view.rs:861
+msgid "SPK R"
+msgstr "右扬声器"
+
+#: src/widgets/chassis_view.rs:893
+msgid "Fan 2 · GPU"
+msgstr "风扇 2 · GPU"
+
+#: src/widgets/chassis_view.rs:908
+msgid "Asleep"
+msgstr "休眠"
+
+#: src/widgets/chassis_view.rs:914
+msgid "Discrete"
+msgstr "独立显卡"
+
+#: src/widgets/chassis_view.rs:927
+msgid "Suspended"
+msgstr "已休眠"
+
+#: src/widgets/chassis_view.rs:936
+msgid "VRAM {freq}"
+msgstr "显存 {freq}"
+
+#: src/widgets/chassis_view.rs:961
+msgid "Die (GPUT)"
+msgstr "核心 (GPUT)"
+
+#: src/widgets/chassis_view.rs:963
+msgid "GPU Power"
+msgstr "显卡功耗"
+
+#: src/widgets/chassis_view.rs:964 src/widgets/chassis_view.rs:1129
+msgid "Usage"
+msgstr "占用率"
+
+#: src/widgets/chassis_view.rs:966 src/widgets/chassis_view.rs:1131
+msgid "Clock"
+msgstr "频率"
+
+#: src/widgets/chassis_view.rs:969
+msgid "Board (GPUS)"
+msgstr "主板 (GPUS)"
+
+#: src/widgets/chassis_view.rs:989
+msgid "Peak {t}"
+msgstr "最高 {t}"
+
+#: src/widgets/chassis_view.rs:991
+msgid "Composite"
+msgstr "综合温度"
+
+#: src/widgets/chassis_view.rs:992
+msgid "No sensor"
+msgstr "无传感器"
+
+#: src/widgets/chassis_view.rs:1011
+msgid "SSD & USB I/O"
+msgstr "固态与 USB"
+
+#: src/widgets/chassis_view.rs:1013
+msgid "NVMe SSD"
+msgstr "NVMe 固态"
+
+#: src/widgets/chassis_view.rs:1017
+msgid "USB 5V"
+msgstr "USB 5V"
+
+#: src/widgets/chassis_view.rs:1029
+msgid "AC"
+msgstr "交流电"
+
+#: src/widgets/chassis_view.rs:1030
+msgid "Battery"
+msgstr "电池"
+
+#: src/widgets/chassis_view.rs:1031
+msgid "Power"
+msgstr "电源"
+
+#: src/widgets/chassis_view.rs:1049
+msgid "Power & Battery"
+msgstr "电源与电池"
+
+#: src/widgets/chassis_view.rs:1081
+msgid "Fan 1 · CPU"
+msgstr "风扇 1 · CPU"
+
+#: src/widgets/chassis_view.rs:1098
+msgid "Peak {freq}"
+msgstr "峰值 {freq}"
+
+#: src/widgets/chassis_view.rs:1126
+msgid "Die (CPUT)"
+msgstr "核心 (CPUT)"
+
+#: src/widgets/chassis_view.rs:1128
+msgid "Package"
+msgstr "封装功耗"
+
+#: src/widgets/chassis_view.rs:1134
+msgid "Board (CPUS)"
+msgstr "主板 (CPUS)"
+
+#: src/widgets/chassis_view.rs:1164
+msgid "Memory (DDR5)"
+msgstr "内存 (DDR5)"
+
+#: src/widgets/chassis_view.rs:1196
+msgid "Chassis & Wi-Fi"
+msgstr "机身与无线"
+
+#: src/widgets/chassis_view.rs:1198
+msgid "Ambient"
+msgstr "环境温度"
+
+#: src/widgets/chassis_view.rs:1202
+msgid "Wi-Fi"
+msgstr "无线网卡"
+
+#: src/widgets/chassis_view.rs:1204
+msgid "Wireless"
+msgstr "Wi-Fi 模块"
+
+#: src/widgets/chassis_view.rs:1799
+msgid "Max"
+msgstr "最高"
+
+#: src/widgets/chassis_view.rs:1812
+msgid "No thermal sensor"
+msgstr "无温度传感器"
+
+#: src/widgets/chassis_view.rs:1920
+msgid "Charger"
+msgstr "充电芯片"
+
+#: src/widgets/curve_editor.rs:1148
+msgid "Release outside grid to delete point"
+msgstr "拖出网格后松开即可删除该节点"
+
+#: src/widgets/curve_editor.rs:1160
+msgid "Point {index} ({kind}): {temp} °C → {rpm} RPM"
+msgstr "节点 {index}（{kind}）：{temp} °C → {rpm} RPM"
+
+#: src/widgets/curve_editor.rs:1170
+msgid "Axis locked"
+msgstr "已锁定坐标轴"
+
+#: src/widgets/curve_editor.rs:1181
+msgid "Cursor: {temp} °C · {rpm} RPM  ({count}/{max} pts)"
+msgstr "指针：{temp} °C · {rpm} RPM  ({count}/{max} 个节点)"
+
+#: src/widgets/curve_editor.rs:1191
+msgid "Solid: kernel steps · Dashed: spline guide  ({count}/{max} pts)"
+msgstr "实线：实际阶梯控速 · 虚线：平滑参考  ({count}/{max} 个节点)"
+
+#: src/widgets/telemetry_chart.rs:194
+msgid "Now"
+msgstr "现在"
+
+#: src/widgets/telemetry_chart.rs:218
+msgid "Fan 1 {rpm} RPM"
+msgstr "风扇 1 {rpm} RPM"
+
+#: src/widgets/telemetry_chart.rs:219
+msgid "Fan 1 RPM"
+msgstr "风扇 1 转速"
+
+#: src/widgets/telemetry_chart.rs:221
+msgid "Fan 2 {rpm} RPM"
+msgstr "风扇 2 {rpm} RPM"
+
+#: src/widgets/telemetry_chart.rs:222
+msgid "Fan 2 RPM"
+msgstr "风扇 2 转速"
+
+#: src/widgets/telemetry_chart.rs:249
+msgid "Collecting live telemetry…"
+msgstr "正在读取实时数据…"

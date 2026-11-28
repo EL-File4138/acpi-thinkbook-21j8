@@ -1,0 +1,1413 @@
+# Portuguese translation for thinkbook-21j8-gui.
+# Copyright (C) 2026 ThinkBook 21J8 Maintainers
+# This file is distributed under the same license as the thinkbook-21j8-gui package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: thinkbook-21j8-gui 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-28 01:11+0100\n"
+"PO-Revision-Date: 2026-11-28 01:15+0100\n"
+"Last-Translator: ThinkBook 21J8 Maintainers\n"
+"Language-Team: Portuguese\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/i18n.rs:142
+msgid "Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Ventoinha 1 {f1} RPM · Ventoinha 2 {f2} RPM"
+
+#: src/model.rs:47
+msgid "CPU package DTS"
+msgstr "DTS do pacote CPU"
+
+#: src/model.rs:48
+msgid "GPU die DTS"
+msgstr "DTS do chip GPU"
+
+#: src/model.rs:49
+msgid "CPU board thermistor"
+msgstr "Termístor da placa CPU"
+
+#: src/model.rs:50
+msgid "GPU board thermistor"
+msgstr "Termístor da placa GPU"
+
+#: src/model.rs:51
+msgid "Battery charger thermistor"
+msgstr "Termístor do carregador"
+
+#: src/model.rs:52
+msgid "Chassis ambient sensor"
+msgstr "Sensor ambiente do chassis"
+
+#: src/model.rs:53
+msgid "USB 5V rail thermistor"
+msgstr "Termístor da linha USB 5 V"
+
+#: src/model.rs:54
+msgid "Thermal sensor"
+msgstr "Sensor térmico"
+
+#: src/model.rs:60
+msgid "None (0)"
+msgstr "Nenhum (0)"
+
+#: src/model.rs:64
+msgid "EPERM (operation not permitted)"
+msgstr "EPERM (operação não permitida)"
+
+#: src/model.rs:65
+msgid "EIO (firmware I/O error)"
+msgstr "EIO (erro de E/S do firmware)"
+
+#: src/model.rs:66
+msgid "EAGAIN (unstable reading, retry)"
+msgstr "EAGAIN (leitura instável, tente novamente)"
+
+#: src/model.rs:67
+msgid "EBUSY (busy or blocked by active mode)"
+msgstr "EBUSY (ocupado ou bloqueado pelo modo ativo)"
+
+#: src/model.rs:68
+msgid "ENODEV (device or bridge unavailable)"
+msgstr "ENODEV (dispositivo ou ponte indisponível)"
+
+#: src/model.rs:69
+msgid "EINVAL (invalid argument)"
+msgstr "EINVAL (argumento inválido)"
+
+#: src/model.rs:70
+msgid "EOPNOTSUPP (unsupported firmware command)"
+msgstr "EOPNOTSUPP (comando de firmware não suportado)"
+
+#: src/model.rs:71
+msgid "EUCLEAN (firmware state mismatch / dirty)"
+msgstr "EUCLEAN (estado de firmware dessincronizado)"
+
+#: src/model.rs:72
+msgid "kernel error"
+msgstr "erro do núcleo"
+
+#: src/model.rs:79 src/model.rs:350 src/model.rs:384 src/ui/overview.rs:27
+msgid "Low Power"
+msgstr "Poupança"
+
+#: src/model.rs:80 src/ui/overview.rs:28
+msgid "Quiet"
+msgstr "Silencioso"
+
+#: src/model.rs:81 src/model.rs:348 src/model.rs:385 src/ui/overview.rs:29 src/ui/overview.rs:32
+msgid "Balanced"
+msgstr "Equilibrado"
+
+#: src/model.rs:82
+msgid "Balanced Performance"
+msgstr "Equilibrado alto"
+
+#: src/model.rs:83 src/model.rs:383 src/ui/overview.rs:31
+msgid "Performance"
+msgstr "Desempenho"
+
+#: src/model.rs:84 src/ui/policy_power.rs:518
+msgid "Custom"
+msgstr "Personalizado"
+
+#: src/model.rs:85 src/model.rs:376 src/widgets/chassis_view.rs:342
+msgid "Unknown"
+msgstr "Desconhecido"
+
+#: src/model.rs:348
+msgid "3000 / 2900 RPM cap"
+msgstr "Limite 3000 / 2900 RPM"
+
+#: src/model.rs:349
+msgid "Performance (SUBE=0)"
+msgstr "Desempenho (SUBE=0)"
+
+#: src/model.rs:349 src/model.rs:351 src/model.rs:353 src/model.rs:356
+msgid "3500 RPM cap"
+msgstr "Limite 3500 RPM"
+
+#: src/model.rs:350 src/model.rs:352 src/model.rs:354 src/model.rs:357
+msgid "2000 RPM cap"
+msgstr "Limite 2000 RPM"
+
+#: src/model.rs:351
+msgid "Intelligent / Performance"
+msgstr "Inteligente / Desempenho"
+
+#: src/model.rs:352
+msgid "Auto Quiet"
+msgstr "Silêncio auto"
+
+#: src/model.rs:353
+msgid "Efficiency (iEPM)"
+msgstr "Eficiência (iEPM)"
+
+#: src/model.rs:354 src/model.rs:432
+msgid "Benchmark"
+msgstr "Benchmark"
+
+#: src/model.rs:355 src/model.rs:455
+msgid "Gaming"
+msgstr "Jogos"
+
+#: src/model.rs:355
+msgid "3900 RPM cap"
+msgstr "Limite 3900 RPM"
+
+#: src/model.rs:356
+msgid "Performance Variant"
+msgstr "Variante Desempenho"
+
+#: src/model.rs:357
+msgid "Quiet Variant"
+msgstr "Variante Silencioso"
+
+#: src/model.rs:358
+msgid "Enhanced Performance (SUBE=1)"
+msgstr "Desempenho avançado (SUBE=1)"
+
+#: src/model.rs:358
+msgid "4400 RPM cap"
+msgstr "Limite 4400 RPM"
+
+#: src/model.rs:359
+msgid "Unknown Table"
+msgstr "Tabela desconhecida"
+
+#: src/model.rs:359
+msgid "Undocumented cap"
+msgstr "Limite não documentado"
+
+#: src/model.rs:365
+msgid "Standard (STD)"
+msgstr "Padrão (STD)"
+
+#: src/model.rs:366
+msgid "Fan Boost (VFBC)"
+msgstr "Reforço ventoinhas (VFBC)"
+
+#: src/model.rs:367
+msgid "Hidden Mode (VMYH)"
+msgstr "Modo oculto (VMYH)"
+
+#: src/model.rs:368
+msgid "Thermal Boost (VSTP)"
+msgstr "Reforço térmico (VSTP)"
+
+#: src/model.rs:369
+msgid "Adaptive Power (VAPM)"
+msgstr "Potência adaptativa (VAPM)"
+
+#: src/model.rs:370
+msgid "Auto Quiet (VAQM)"
+msgstr "Silêncio auto (VAQM)"
+
+#: src/model.rs:371
+msgid "Efficiency (VIEP)"
+msgstr "Eficiência (VIEP)"
+
+#: src/model.rs:372
+msgid "Benchmark (VIBS)"
+msgstr "Benchmark (VIBS)"
+
+#: src/model.rs:373
+msgid "Hidden Flag (VAAA)"
+msgstr "Indicador oculto (VAAA)"
+
+#: src/model.rs:374
+msgid "Multi-Mode Control (VMMC)"
+msgstr "Controlo multimodo (VMMC)"
+
+#: src/model.rs:375
+msgid "Intelligent Cooling (VAIM)"
+msgstr "Arrefecimento inteligente (VAIM)"
+
+#: src/model.rs:386 src/model.rs:392 src/model.rs:410 src/model.rs:419
+msgid "Other"
+msgstr "Outro"
+
+#: src/model.rs:389 src/model.rs:417 src/ui/policy_power.rs:155
+msgid "Mode 1"
+msgstr "Modo 1"
+
+#: src/model.rs:390 src/model.rs:418 src/ui/policy_power.rs:155
+msgid "Mode 2"
+msgstr "Modo 2"
+
+#: src/model.rs:391 src/model.rs:395 src/model.rs:416 src/ui/policy_power.rs:155
+msgid "Off"
+msgstr "Desligado"
+
+#: src/model.rs:396 src/model.rs:400 src/widgets/chassis_view.rs:912
+msgid "Active"
+msgstr "Ativo"
+
+#: src/model.rs:399
+msgid "Default"
+msgstr "Predefinido"
+
+#: src/model.rs:407
+msgid "Performance (0x2)"
+msgstr "Desempenho (0x2)"
+
+#: src/model.rs:408
+msgid "Low Power (0x3)"
+msgstr "Poupança (0x3)"
+
+#: src/model.rs:409
+msgid "Balanced (0xf)"
+msgstr "Equilibrado (0xf)"
+
+#: src/model.rs:425
+msgid "Standard bit"
+msgstr "Bit padrão"
+
+#: src/model.rs:426
+msgid "Fan boost"
+msgstr "Reforço ventoinhas"
+
+#: src/model.rs:427
+msgid "Hidden mode"
+msgstr "Modo oculto"
+
+#: src/model.rs:428
+msgid "Thermal boost"
+msgstr "Reforço térmico"
+
+#: src/model.rs:429
+msgid "Adaptive power"
+msgstr "Potência adaptativa"
+
+#: src/model.rs:430
+msgid "Auto quiet"
+msgstr "Silêncio auto"
+
+#: src/model.rs:431
+msgid "Efficiency"
+msgstr "Eficiência"
+
+#: src/model.rs:433
+msgid "Hidden flag"
+msgstr "Indicador oculto"
+
+#: src/model.rs:434
+msgid "Multi-mode"
+msgstr "Multimodo"
+
+#: src/model.rs:435
+msgid "Intelligent cooling"
+msgstr "Arrefecimento inteligente"
+
+#: src/model.rs:436
+msgid "Status bit"
+msgstr "Bit de estado"
+
+#: src/model.rs:443
+msgid "Diverged from last write — adopt state first"
+msgstr "Diverge da última escrita — adote o estado primeiro"
+
+#: src/model.rs:447
+msgid "Canonical {profile} profile"
+msgstr "Perfil {profile} padrão"
+
+#: src/model.rs:469
+msgid "Intelligent"
+msgstr "Inteligente"
+
+#: src/model.rs:487
+msgid "Unknown base"
+msgstr "Base desconhecida"
+
+#: src/model.rs:489
+msgid "Custom ({base} · FCMO 0x{fcmo})"
+msgstr "Personalizado ({base} · FCMO 0x{fcmo})"
+
+#: src/model.rs:494
+msgid "Custom ({base} + {reasons})"
+msgstr "Personalizado ({base} + {reasons})"
+
+#: src/model.rs:499
+msgid "Waiting for firmware state"
+msgstr "A aguardar estado do firmware"
+
+#: src/model.rs:704
+msgid "Base profile owns Auto Quiet (VAQM); omit VAQM or keep the current base profile."
+msgstr "O perfil base controla o Auto Quiet (VAQM); omita VAQM ou mantenha o perfil base atual."
+
+#: src/model.rs:709
+msgid "Performance profile requires Enhanced Performance (SUBE) enabled."
+msgstr "O perfil Desempenho requer o Desempenho aprimorado (SUBE) ativado."
+
+#: src/model.rs:714
+msgid "Balanced Performance requires Enhanced Performance (SUBE) disabled."
+msgstr "O Desempenho equilibrado requer o SUBE desativado."
+
+#: src/model.rs:721
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Auto Quiet (VAQM) is active."
+msgstr "O firmware desativa o arrefecimento inteligente (VAIM) quando o VAQM está ativo."
+
+#: src/model.rs:726
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Adaptive Power (VAPM) is active."
+msgstr "O firmware desativa o arrefecimento inteligente (VAIM) quando o VAPM está ativo."
+
+#: src/model.rs:772
+msgid "Quiet base profile enables Auto Quiet (VAQM) automatically; turn VAQM on or pick another base profile."
+msgstr "O perfil base Silencioso ativa o VAQM automaticamente; ative o VAQM ou escolha outro perfil base."
+
+#: src/model.rs:779
+msgid "Auto Quiet (VAQM) cannot be enabled under {profile} (firmware clears VAQM); turn VAQM off, or select Quiet or Keep current."
+msgstr "O Auto Quiet (VAQM) não pode ser ativado em {profile} (o firmware limpa o VAQM); desative o VAQM ou selecione Silencioso ou Manter atual."
+
+#: src/model.rs:788
+msgid "Performance base profile requires Enhanced Performance (SUBE) enabled; turn SUBE on or select Balanced Performance."
+msgstr "O perfil base Desempenho requer o SUBE ativado; ative o SUBE ou selecione Desempenho equilibrado."
+
+#: src/model.rs:796
+msgid "Balanced Performance requires Enhanced Performance (SUBE) disabled; turn SUBE off or select Performance."
+msgstr "O Desempenho equilibrado requer o SUBE desativado; desative o SUBE ou selecione Desempenho."
+
+#: src/model.rs:809
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Auto Quiet (VAQM) is active; disable one of them."
+msgstr "O firmware limpa o arrefecimento inteligente (VAIM) quando o VAQM está ativo; desative um deles."
+
+#: src/model.rs:817
+msgid "Intelligent cooling (VAIM) is cleared by firmware when Adaptive Power (VAPM) is active; disable one of them."
+msgstr "O firmware limpa o arrefecimento inteligente (VAIM) quando o VAPM está ativo; desative um deles."
+
+#: src/model.rs:1072
+msgid "Fans: Automatic"
+msgstr "Ventoinhas: Automático"
+
+#: src/model.rs:1076
+msgid "Fans: Timed {f1} / {f2} RPM ({secs}s)"
+msgstr "Ventoinhas: Temporizado {f1} / {f2} RPM ({secs}s)"
+
+#: src/model.rs:1085
+msgid "Fans: Manual {f1} / {f2} RPM"
+msgstr "Ventoinhas: Manual {f1} / {f2} RPM"
+
+#: src/model.rs:1091
+msgid "Fans: Custom Curves"
+msgstr "Ventoinhas: Curvas"
+
+#: src/model.rs:1097
+msgid "Profile: {profile}"
+msgstr "Perfil: {profile}"
+
+#: src/model.rs:1103
+msgid "CPL: {cpl1} / {cpl2} W"
+msgstr "CPL: {cpl1} / {cpl2} W"
+
+#: src/presets.rs:46
+msgid "Enter a preset name."
+msgstr "Introduza um nome para a predefinição."
+
+#: src/presets.rs:50
+msgid "Use {max} characters or fewer for the preset name."
+msgstr "Use {max} caracteres ou menos no nome da predefinição."
+
+#: src/presets.rs:56
+msgid "Start the preset name with a letter or number, not a period."
+msgstr "Comece o nome com uma letra ou número, não com um ponto."
+
+#: src/presets.rs:62
+msgid "Remove slashes and control characters from the preset name."
+msgstr "Remova barras e caracteres de controlo do nome."
+
+#: src/ui/fans.rs:155
+msgid "Waiting for status…"
+msgstr "A aguardar estado…"
+
+#: src/ui/fans.rs:168
+msgid "Firmware Control"
+msgstr "Controlo do firmware"
+
+#: src/ui/fans.rs:171
+msgid "Automatic fan control"
+msgstr "Controlo automático das ventoinhas"
+
+#: src/ui/fans.rs:172
+msgid "Embedded controller manages fan speeds"
+msgstr "O controlador incorporado (EC) gere as velocidades"
+
+#: src/ui/fans.rs:175 src/ui/window.rs:131
+msgid "Use Automatic"
+msgstr "Usar automático"
+
+#: src/ui/fans.rs:190
+msgid "Automatic"
+msgstr "Automático"
+
+#: src/ui/fans.rs:195
+msgid "Manual Speed Override"
+msgstr "Controlo manual de velocidade"
+
+#: src/ui/fans.rs:196
+msgid "100 RPM steps (0 stops fan). Bypasses firmware thermal escalation."
+msgstr "Passos de 100 RPM (0 para a ventoinha). Ignora a escalada térmica do firmware."
+
+#: src/ui/fans.rs:201 src/ui/fans.rs:247
+msgid "Fan 1 (CPU)"
+msgstr "Ventoinha 1 (CPU)"
+
+#: src/ui/fans.rs:202 src/ui/fans.rs:249
+msgid "Fan 2 (GPU)"
+msgstr "Ventoinha 2 (GPU)"
+
+#: src/ui/fans.rs:205
+msgid "Link fans"
+msgstr "Vincular ventoinhas"
+
+#: src/ui/fans.rs:210
+msgid "Auto-revert timer"
+msgstr "Temporizador de retorno auto"
+
+#: src/ui/fans.rs:211
+msgid "Return to automatic control after duration"
+msgstr "Voltar ao controlo automático após o tempo definido"
+
+#: src/ui/fans.rs:224
+msgid "Duration (seconds)"
+msgstr "Duração (segundos)"
+
+#: src/ui/fans.rs:237 src/widgets/chassis_view.rs:287
+msgid "Manual"
+msgstr "Manual"
+
+#: src/ui/fans.rs:242
+msgid "Fan Curves"
+msgstr "Curvas das ventoinhas"
+
+#: src/ui/fans.rs:284
+msgid "Curves"
+msgstr "Curvas"
+
+#: src/ui/fans.rs:414
+msgid "Active: Timed ({secs} s) · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Ativo: Temporizado ({secs} s) · Vent. 1 {f1} · Vent. 2 {f2} RPM"
+
+#: src/ui/fans.rs:425
+msgid "Active: Curve (gen {gen}) · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Ativo: Curva (ger. {gen}) · Vent. 1 {f1} · Vent. 2 {f2} RPM"
+
+#: src/ui/fans.rs:433
+msgid "Active: Manual · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Ativo: Manual · Vent. 1 {f1} · Vent. 2 {f2} RPM"
+
+#: src/ui/fans.rs:437
+msgid "Active: Automatic · Fan 1 {f1} RPM · Fan 2 {f2} RPM"
+msgstr "Ativo: Auto · Vent. 1 {f1} · Vent. 2 {f2} RPM"
+
+#: src/ui/fans.rs:446
+msgid "Embedded controller is active"
+msgstr "Controlador incorporado está ativo"
+
+#: src/ui/fans.rs:449
+msgid "Switch back to embedded controller fan table"
+msgstr "Voltar à tabela de ventoinhas do controlador EC"
+
+#: src/ui/fans.rs:614
+msgid "Timed override modified"
+msgstr "Controlo temporizado modificado"
+
+#: src/ui/fans.rs:616
+msgid "Manual fan targets modified"
+msgstr "Alvos manuais modificados"
+
+#: src/ui/fans.rs:622
+msgid "Fan curves modified"
+msgstr "Curvas das ventoinhas modificadas"
+
+#: src/ui/fans.rs:931
+msgid "Point"
+msgstr "Ponto"
+
+#: src/ui/fans.rs:964 src/widgets/curve_editor.rs:1157
+msgid "Smooth"
+msgstr "Suave"
+
+#: src/ui/fans.rs:966 src/widgets/curve_editor.rs:1158
+msgid "Corner"
+msgstr "Canto"
+
+#: src/ui/fans.rs:974
+msgid "Defaults"
+msgstr "Predefinições"
+
+#: src/ui/fans.rs:976
+msgid "Load default curve points for this fan"
+msgstr "Carregar pontos predefinidos para esta ventoinha"
+
+#: src/ui/fans.rs:990
+msgid "Click curve to add · Drag outside grid or press Delete to remove · Shift locks axis"
+msgstr "Clique na curva para adicionar · Arraste para fora ou prima Delete para remover · Shift bloqueia eixo"
+
+#: src/ui/fans.rs:1013
+msgid "Temperature sensor"
+msgstr "Sensor de temperatura"
+
+#: src/ui/fans.rs:1019
+msgid "Spin-down hysteresis (°C)"
+msgstr "Histerese de redução (°C)"
+
+#: src/ui/fans.rs:1026
+msgid "Ramp-up delay (ms)"
+msgstr "Atraso de aceleração (ms)"
+
+#: src/ui/fans.rs:1033
+msgid "Ramp-down delay (ms)"
+msgstr "Atraso de desaceleração (ms)"
+
+#: src/ui/modified_bar.rs:38
+msgid "Modified"
+msgstr "Modificado"
+
+#: src/ui/modified_bar.rs:41
+msgid "Reset"
+msgstr "Repor"
+
+#: src/ui/modified_bar.rs:45 src/ui/persistence.rs:277
+msgid "Apply"
+msgstr "Aplicar"
+
+#: src/ui/overview.rs:30
+msgid "Balanced Perf"
+msgstr "Equilibrado+"
+
+#: src/ui/overview.rs:76
+msgid "Performance Profile"
+msgstr "Perfil de desempenho"
+
+#: src/ui/overview.rs:80
+msgid "Connecting…"
+msgstr "A ligar…"
+
+#: src/ui/overview.rs:198
+msgid "Thermal Map"
+msgstr "Mapa térmico"
+
+#: src/ui/overview.rs:206 src/ui/window.rs:429
+msgid "Live Telemetry"
+msgstr "Telemetria em tempo real"
+
+#: src/ui/overview.rs:264
+msgid "Driver unavailable"
+msgstr "Controlador indisponível"
+
+#: src/ui/persistence.rs:81
+msgid "User Presets"
+msgstr "Predefinições do utilizador"
+
+#: src/ui/persistence.rs:89
+msgid "Preset name"
+msgstr "Nome da predefinição"
+
+#: src/ui/persistence.rs:92
+msgid "Editor drafts"
+msgstr "Rascunhos do editor"
+
+#: src/ui/persistence.rs:92
+msgid "Live hardware"
+msgstr "Hardware atual"
+
+#: src/ui/persistence.rs:96
+msgid "Source"
+msgstr "Origem"
+
+#: src/ui/persistence.rs:101
+msgid "Include CPU power limits"
+msgstr "Incluir limites de potência CPU"
+
+#: src/ui/persistence.rs:102
+msgid "Omitted in Manual fan mode"
+msgstr "Omitido no modo manual das ventoinhas"
+
+#: src/ui/persistence.rs:117
+msgid "Save Preset"
+msgstr "Guardar predefinição"
+
+#: src/ui/persistence.rs:133
+msgid "Boot & Resume Configuration"
+msgstr "Configuração de arranque e retoma"
+
+#: src/ui/persistence.rs:137
+msgid "Not saved"
+msgstr "Não guardado"
+
+#: src/ui/persistence.rs:161
+msgid "Clear"
+msgstr "Limpar"
+
+#: src/ui/persistence.rs:163
+msgid "Apply Saved"
+msgstr "Aplicar guardado"
+
+#: src/ui/persistence.rs:166
+msgid "Save Live"
+msgstr "Guardar atual"
+
+#: src/ui/persistence.rs:167
+msgid "Save Drafts"
+msgstr "Guardar rascunhos"
+
+#: src/ui/persistence.rs:223
+msgid "No saved configuration"
+msgstr "Sem configuração guardada"
+
+#: src/ui/persistence.rs:225
+msgid "// No /etc/thinkbook-21j8/controller.json saved yet."
+msgstr "// Nenhum /etc/thinkbook-21j8/controller.json guardado ainda."
+
+#: src/ui/persistence.rs:231
+msgid "Saved JSON present"
+msgstr "JSON guardado presente"
+
+#: src/ui/persistence.rs:244
+msgid "Preset Store Error"
+msgstr "Erro no armazenamento de predefinições"
+
+#: src/ui/persistence.rs:259
+msgid "No presets saved"
+msgstr "Nenhuma predefinição guardada"
+
+#: src/ui/persistence.rs:273
+msgid "Load"
+msgstr "Carregar"
+
+#: src/ui/persistence.rs:274
+msgid "Load into the Fans and Policy & Power tabs without changing hardware"
+msgstr "Carregar nos separadores sem alterar o hardware"
+
+#: src/ui/persistence.rs:279
+msgid "Apply this preset directly to hardware"
+msgstr "Aplicar esta predefinição diretamente no hardware"
+
+#: src/ui/persistence.rs:283
+msgid "Delete preset"
+msgstr "Eliminar predefinição"
+
+#: src/ui/policy_power.rs:96
+msgid "Thermal Policy"
+msgstr "Política térmica"
+
+#: src/ui/policy_power.rs:99 src/ui/policy_power.rs:226
+msgid "Waiting…"
+msgstr "A aguardar…"
+
+#: src/ui/policy_power.rs:104
+msgid "Keep current"
+msgstr "Manter atual"
+
+#: src/ui/policy_power.rs:110
+msgid "Base profile"
+msgstr "Perfil base"
+
+#: src/ui/policy_power.rs:116
+msgid "Firmware overlays"
+msgstr "Opções do firmware"
+
+#: src/ui/policy_power.rs:117
+msgid "Lenovo DYTC overlay flags and BIOS-enhanced performance (SUBE)"
+msgstr "Indicadores Lenovo DYTC e desempenho avançado BIOS (SUBE)"
+
+#: src/ui/policy_power.rs:124
+msgid "Gaming mode"
+msgstr "Modo jogos"
+
+#: src/ui/policy_power.rs:125
+msgid "Raises automatic EC fan ceiling to 3900 RPM (FCMO 0x08)"
+msgstr "Eleva o limite automático EC para 3900 RPM (FCMO 0x08)"
+
+#: src/ui/policy_power.rs:130
+msgid "Thermal boost (VSTP)"
+msgstr "Reforço térmico (VSTP)"
+
+#: src/ui/policy_power.rs:131
+msgid "Sustained thermal performance overlay; raises firmware thermal envelope"
+msgstr "Eleva a margem térmica sustentada do firmware"
+
+#: src/ui/policy_power.rs:136
+msgid "Adaptive power (VAPM)"
+msgstr "Potência adaptativa (VAPM)"
+
+#: src/ui/policy_power.rs:137
+msgid "Firmware adaptive power distribution across CPU and GPU; clears Intelligent cooling"
+msgstr "Distribuição adaptativa de energia do firmware entre CPU e GPU; limpa o VAIM"
+
+#: src/ui/policy_power.rs:142
+msgid "Auto quiet (VAQM)"
+msgstr "Silêncio auto (VAQM)"
+
+#: src/ui/policy_power.rs:143
+msgid "Caps automatic EC fans at 2000 RPM; owned by base profile and clears Intelligent cooling"
+msgstr "Limita as ventoinhas EC automáticas a 2000 RPM; controlado pelo perfil base e limpa o VAIM"
+
+#: src/ui/policy_power.rs:148
+msgid "Efficiency mode (VIEP / iEPM)"
+msgstr "Modo eficiência (VIEP / iEPM)"
+
+#: src/ui/policy_power.rs:149
+msgid "Intelligent energy efficiency tuning (3500 RPM EC cap)"
+msgstr "Ajuste inteligente de eficiência energética (limite EC 3500 RPM)"
+
+#: src/ui/policy_power.rs:152
+msgid "Benchmark mode (VIBS)"
+msgstr "Modo benchmark (VIBS)"
+
+#: src/ui/policy_power.rs:153
+msgid "Firmware benchmark profile flag (2000 RPM EC cap)"
+msgstr "Indicador de perfil benchmark (limite EC 2000 RPM)"
+
+#: src/ui/policy_power.rs:158
+msgid "Intelligent cooling (VAIM / SAIM)"
+msgstr "Arrefecimento inteligente (VAIM / SAIM)"
+
+#: src/ui/policy_power.rs:159
+msgid "Adaptive cooling modes 1–2; cleared by firmware when VAQM or VAPM is active"
+msgstr "Modos de arrefecimento adaptativo 1–2; limpos pelo firmware quando VAQM ou VAPM está ativo"
+
+#: src/ui/policy_power.rs:166
+msgid "Enhanced performance (SUBE)"
+msgstr "Desempenho avançado (SUBE)"
+
+#: src/ui/policy_power.rs:167
+msgid "BIOS NVS flag raising Performance EC fan cap from 3500 to 4400 RPM (FCMO 0x0b); required by Performance base"
+msgstr "Indicador BIOS NVS que eleva o limite EC em Desempenho de 3500 para 4400 RPM (FCMO 0x0b); obrigatório em Desempenho"
+
+#: src/ui/policy_power.rs:193
+msgid "Firmware registers"
+msgstr "Registos do firmware"
+
+#: src/ui/policy_power.rs:194
+msgid "Waiting for ACPI RegionField state…"
+msgstr "A aguardar estado ACPI RegionField…"
+
+#: src/ui/policy_power.rs:203
+msgid "Adopt State"
+msgstr "Adotar estado"
+
+#: src/ui/policy_power.rs:204
+msgid "Adopt current firmware register state"
+msgstr "Adotar o estado atual dos registos do firmware"
+
+#: src/ui/policy_power.rs:205
+msgid "Run Recovery"
+msgstr "Executar recuperação"
+
+#: src/ui/policy_power.rs:207
+msgid "Complete interrupted SUBE or Gaming transition"
+msgstr "Concluir transição SUBE ou Jogos interrompida"
+
+#: src/ui/policy_power.rs:220
+msgid "CPU Power Limits"
+msgstr "Limites de potência CPU"
+
+#: src/ui/policy_power.rs:221
+msgid "Intel RAPL MMIO · CPL1 35–95 W · CPL2 35–115 W · CPL2 ≥ CPL1"
+msgstr "Intel RAPL MMIO · CPL1 35–95 W · CPL2 35–115 W · CPL2 ≥ CPL1"
+
+#: src/ui/policy_power.rs:232
+msgid "Sustained (CPL1)"
+msgstr "Sustentado (CPL1)"
+
+#: src/ui/policy_power.rs:234
+msgid "Short burst (CPL2)"
+msgstr "Pico curto (CPL2)"
+
+#: src/ui/policy_power.rs:252
+msgid "Adopt Limits"
+msgstr "Adotar limites"
+
+#: src/ui/policy_power.rs:253
+msgid "Adopt current firmware power limits"
+msgstr "Adotar os limites de potência atuais do firmware"
+
+#: src/ui/policy_power.rs:475 src/ui/policy_power.rs:514
+msgid "Unavailable"
+msgstr "Indisponível"
+
+#: src/ui/policy_power.rs:484
+msgid "none"
+msgstr "nenhum"
+
+#: src/ui/policy_power.rs:516
+msgid "Dirty"
+msgstr "Dessincronizado"
+
+#: src/ui/policy_power.rs:520
+msgid "Firmware"
+msgstr "Firmware"
+
+#: src/ui/policy_power.rs:535
+msgid "Blocked while fans are in manual mode."
+msgstr "Bloqueado enquanto as ventoinhas estiverem em modo manual."
+
+#: src/ui/policy_power.rs:538
+msgid "Power limits changed externally. Adopt current limits first."
+msgstr "Limites alterados externamente. Adote primeiro os limites atuais."
+
+#: src/ui/policy_power.rs:544
+msgid "Power limit writes are disabled by the driver."
+msgstr "A escrita dos limites de potência está desativada pelo controlador."
+
+#: src/ui/policy_power.rs:642 src/ui/policy_power.rs:669
+msgid "Conflicting policy settings"
+msgstr "Conflito nas definições de política"
+
+#: src/ui/policy_power.rs:677
+msgid "Policy & power modified"
+msgstr "Política e potência modificadas"
+
+#: src/ui/policy_power.rs:683
+msgid "Thermal policy modified"
+msgstr "Política térmica modificada"
+
+#: src/ui/policy_power.rs:687
+msgid "Power limits modified"
+msgstr "Limites de potência modificados"
+
+#: src/ui/window.rs:59 src/ui/window.rs:404
+msgid "ThinkBook 21J8 Controller"
+msgstr "Controlador ThinkBook 21J8"
+
+#: src/ui/window.rs:78
+msgid "_Preferences"
+msgstr "_Preferências"
+
+#: src/ui/window.rs:82
+msgid "_About ThinkBook 21J8 Controller"
+msgstr "_Acerca do Controlador ThinkBook 21J8"
+
+#: src/ui/window.rs:91
+msgid "Main Menu"
+msgstr "Menu principal"
+
+#: src/ui/window.rs:96
+msgid "Refresh"
+msgstr "Atualizar"
+
+#: src/ui/window.rs:123
+msgid "Daemon unavailable"
+msgstr "Daemon indisponível"
+
+#: src/ui/window.rs:124
+msgid "Reconnect"
+msgstr "Religar"
+
+#: src/ui/window.rs:126 src/ui/window.rs:586
+msgid "Controller driver not loaded"
+msgstr "Controlador do núcleo não carregado"
+
+#: src/ui/window.rs:128
+msgid "Read-only mode (enable_control=0)"
+msgstr "Modo só de leitura (enable_control=0)"
+
+#: src/ui/window.rs:130
+msgid "Thermal safety override active"
+msgstr "Proteção térmica ativa"
+
+#: src/ui/window.rs:133
+msgid "Thermal policy changed externally"
+msgstr "Política térmica alterada externamente"
+
+#: src/ui/window.rs:134 src/ui/window.rs:137
+msgid "Adopt"
+msgstr "Adotar"
+
+#: src/ui/window.rs:136
+msgid "Power limits changed externally"
+msgstr "Limites de potência alterados externamente"
+
+#: src/ui/window.rs:208
+msgid "Overview"
+msgstr "Resumo"
+
+#: src/ui/window.rs:211
+msgid "Fans"
+msgstr "Ventoinhas"
+
+#: src/ui/window.rs:217
+msgid "Policy & Power"
+msgstr "Política e Potência"
+
+#: src/ui/window.rs:224
+msgid "Presets & Boot"
+msgstr "Predefinições e Arranque"
+
+#: src/ui/window.rs:409
+msgid "Fan, thermal policy, and CPU power limit controller for Lenovo ThinkBook 16p Gen 4 (21J8)."
+msgstr "Controlador de ventoinhas, política térmica e limites de potência CPU para Lenovo ThinkBook 16p Gen 4 (21J8)."
+
+#: src/ui/window.rs:422
+msgid "Preferences"
+msgstr "Preferências"
+
+#: src/ui/window.rs:436
+msgid "0.5 s"
+msgstr "0,5 s"
+
+#: src/ui/window.rs:436
+msgid "1 s"
+msgstr "1 s"
+
+#: src/ui/window.rs:436
+msgid "2 s"
+msgstr "2 s"
+
+#: src/ui/window.rs:436
+msgid "5 s"
+msgstr "5 s"
+
+#: src/ui/window.rs:439
+msgid "Refresh interval"
+msgstr "Intervalo de atualização"
+
+#: src/ui/window.rs:440
+msgid "How often telemetry is sampled while the window is visible"
+msgstr "Frequência de amostragem da telemetria com a janela visível"
+
+#: src/ui/window.rs:449
+msgid "30 s"
+msgstr "30 s"
+
+#: src/ui/window.rs:449
+msgid "60 s"
+msgstr "60 s"
+
+#: src/ui/window.rs:449
+msgid "2 min"
+msgstr "2 min"
+
+#: src/ui/window.rs:449
+msgid "5 min"
+msgstr "5 min"
+
+#: src/ui/window.rs:452
+msgid "History window"
+msgstr "Janela de histórico"
+
+#: src/ui/window.rs:453
+msgid "Time span kept in the live telemetry chart"
+msgstr "Período mantido no gráfico de telemetria"
+
+#: src/ui/window.rs:459
+msgid "Show area fill"
+msgstr "Preencher sob curvas"
+
+#: src/ui/window.rs:460
+msgid "Fill translucent gradients under chart curves"
+msgstr "Preencher com gradientes translúcidos sob as curvas"
+
+#: src/ui/window.rs:465
+msgid "Animate fans and airflow"
+msgstr "Animar ventoinhas e fluxo"
+
+#: src/ui/window.rs:466
+msgid "Rotate fan blades and animate airflow on the thermal map"
+msgstr "Rodar pás e animar o fluxo de ar no mapa térmico"
+
+#: src/ui/window.rs:478
+msgid "Appearance"
+msgstr "Aspeto"
+
+#: src/ui/window.rs:480
+msgid "System"
+msgstr "Sistema"
+
+#: src/ui/window.rs:480
+msgid "Light"
+msgstr "Claro"
+
+#: src/ui/window.rs:480
+msgid "Dark"
+msgstr "Escuro"
+
+#: src/ui/window.rs:483
+msgid "Color scheme"
+msgstr "Esquema de cores"
+
+#: src/ui/window.rs:582
+msgid "Authorization denied"
+msgstr "Autorização recusada"
+
+#: src/ui/window.rs:583
+msgid "Read-only mode active (enable_control=0)"
+msgstr "Modo só de leitura ativo (enable_control=0)"
+
+#: src/ui/window.rs:584
+msgid "State changed externally — adopt first"
+msgstr "Estado alterado externamente — adote primeiro"
+
+#: src/ui/window.rs:585
+msgid "Busy: {msg}"
+msgstr "Ocupado: {msg}"
+
+#: src/ui/window.rs:588 src/ui/window.rs:609
+msgid "Daemon unavailable: {msg}"
+msgstr "Daemon indisponível: {msg}"
+
+#: src/ui/window.rs:591
+msgid "Invalid setting: {msg}"
+msgstr "Definição inválida: {msg}"
+
+#: src/ui/window.rs:741 src/ui/window.rs:774
+msgid "Not connected to thinkbook-21j8d daemon."
+msgstr "Sem ligação ao daemon thinkbook-21j8d."
+
+#: src/ui/window.rs:765
+msgid "Profile switched to {profile}"
+msgstr "Perfil alterado para {profile}"
+
+#: src/ui/window.rs:813
+msgid "Fans returned to firmware automatic mode"
+msgstr "Ventoinhas repostas em modo automático"
+
+#: src/ui/window.rs:814
+msgid "Manual fan targets applied"
+msgstr "Velocidades manuais aplicadas"
+
+#: src/ui/window.rs:815
+msgid "Timed manual override started"
+msgstr "Controlo manual temporizado iniciado"
+
+#: src/ui/window.rs:816
+msgid "Fan curves applied"
+msgstr "Curvas das ventoinhas aplicadas"
+
+#: src/ui/window.rs:860
+msgid "Thermal policy applied"
+msgstr "Política térmica aplicada"
+
+#: src/ui/window.rs:861
+msgid "CPU power limits applied"
+msgstr "Limites de potência CPU aplicados"
+
+#: src/ui/window.rs:862
+msgid "Policy and power limits applied"
+msgstr "Política e limites de potência aplicados"
+
+#: src/ui/window.rs:863
+msgid "Firmware policy adopted"
+msgstr "Política do firmware adotada"
+
+#: src/ui/window.rs:864
+msgid "Policy recovery completed"
+msgstr "Recuperação de política concluída"
+
+#: src/ui/window.rs:865
+msgid "Firmware power limits adopted"
+msgstr "Limites de potência do firmware adotados"
+
+#: src/ui/window.rs:932
+msgid "Controller is unavailable; cannot snapshot live hardware."
+msgstr "Controlador indisponível; impossível capturar o hardware atual."
+
+#: src/ui/window.rs:1004
+msgid "Invalid preset '{name}': {err}"
+msgstr "Predefinição «{name}» inválida: {err}"
+
+#: src/ui/window.rs:1015
+msgid "Loaded '{name}' into editors (review and Apply to write hardware)"
+msgstr "«{name}» carregada nos editores (reveja e clique em Aplicar)"
+
+#: src/ui/window.rs:1033
+msgid "Preset applied to hardware"
+msgstr "Predefinição aplicada ao hardware"
+
+#: src/ui/window.rs:1077
+msgid "Saved preset '{name}' (power omitted in manual mode)"
+msgstr "Predefinição «{name}» guardada (potência omitida em modo manual)"
+
+#: src/ui/window.rs:1082
+msgid "Saved preset '{name}'"
+msgstr "Predefinição «{name}» guardada"
+
+#: src/ui/window.rs:1104
+msgid "Deleted preset '{name}'"
+msgstr "Predefinição «{name}» eliminada"
+
+#: src/ui/window.rs:1108
+msgid "Preset not found"
+msgstr "Predefinição não encontrada"
+
+#: src/ui/window.rs:1110
+msgid "Preset store unavailable"
+msgstr "Armazenamento de predefinições indisponível"
+
+#: src/ui/window.rs:1133
+msgid "Saved system configuration (power omitted in manual mode)"
+msgstr "Configuração do sistema guardada (potência omitida em modo manual)"
+
+#: src/ui/window.rs:1135
+msgid "Saved /etc/thinkbook-21j8/controller.json"
+msgstr "/etc/thinkbook-21j8/controller.json guardado"
+
+#: src/ui/window.rs:1145
+msgid "Restored saved system configuration"
+msgstr "Configuração do sistema restaurada"
+
+#: src/ui/window.rs:1161
+msgid "Cleared /etc/thinkbook-21j8/controller.json"
+msgstr "/etc/thinkbook-21j8/controller.json limpo"
+
+#: src/widgets/chassis_view.rs:282
+msgid "Safety"
+msgstr "Segurança"
+
+#: src/widgets/chassis_view.rs:285 src/widgets/chassis_view.rs:289
+msgid "Auto"
+msgstr "Auto"
+
+#: src/widgets/chassis_view.rs:286
+msgid "Curve"
+msgstr "Curva"
+
+#: src/widgets/chassis_view.rs:288
+msgid "Timed"
+msgstr "Temporizado"
+
+#: src/widgets/chassis_view.rs:297
+msgid "Safety · {rpm} RPM"
+msgstr "Proteção · {rpm} RPM"
+
+#: src/widgets/chassis_view.rs:299
+msgid "Safety override"
+msgstr "Proteção ativa"
+
+#: src/widgets/chassis_view.rs:303 src/widgets/chassis_view.rs:331
+msgid "Firmware managed"
+msgstr "Gerenciado pelo firmware"
+
+#: src/widgets/chassis_view.rs:311
+msgid "Timed {secs}s · {rpm} RPM"
+msgstr "Temp. {secs}s · {rpm} RPM"
+
+#: src/widgets/chassis_view.rs:318 src/widgets/chassis_view.rs:329
+msgid "Target {rpm} RPM"
+msgstr "Alvo {rpm} RPM"
+
+#: src/widgets/chassis_view.rs:320
+msgid "Curve active"
+msgstr "Curva ativa"
+
+#: src/widgets/chassis_view.rs:337
+msgid "Charging"
+msgstr "Carregando"
+
+#: src/widgets/chassis_view.rs:338
+msgid "Discharging"
+msgstr "Descarregando"
+
+#: src/widgets/chassis_view.rs:339
+msgid "Full"
+msgstr "Cheia"
+
+#: src/widgets/chassis_view.rs:340
+msgid "Not charging"
+msgstr "Não carregando"
+
+#: src/widgets/chassis_view.rs:434 src/widgets/chassis_view.rs:435 src/widgets/chassis_view.rs:436
+msgid "Waiting"
+msgstr "A aguardar"
+
+#: src/widgets/chassis_view.rs:587
+msgid "REAR I/O · DC-IN"
+msgstr "E/S TRAS. · CC"
+
+#: src/widgets/chassis_view.rs:807
+msgid "AMBIENT"
+msgstr "AMBIENTE"
+
+#: src/widgets/chassis_view.rs:854
+msgid "BATTERY PACK"
+msgstr "BATERIA"
+
+#: src/widgets/chassis_view.rs:860
+msgid "SPK L"
+msgstr "ALT E"
+
+#: src/widgets/chassis_view.rs:861
+msgid "SPK R"
+msgstr "ALT D"
+
+#: src/widgets/chassis_view.rs:893
+msgid "Fan 2 · GPU"
+msgstr "Ventoinha 2 · GPU"
+
+#: src/widgets/chassis_view.rs:908
+msgid "Asleep"
+msgstr "Suspenso"
+
+#: src/widgets/chassis_view.rs:914
+msgid "Discrete"
+msgstr "Dedicada"
+
+#: src/widgets/chassis_view.rs:927
+msgid "Suspended"
+msgstr "Suspensa"
+
+#: src/widgets/chassis_view.rs:936
+msgid "VRAM {freq}"
+msgstr "VRAM {freq}"
+
+#: src/widgets/chassis_view.rs:961
+msgid "Die (GPUT)"
+msgstr "Núcleo (GPUT)"
+
+#: src/widgets/chassis_view.rs:963
+msgid "GPU Power"
+msgstr "Potência GPU"
+
+#: src/widgets/chassis_view.rs:964 src/widgets/chassis_view.rs:1129
+msgid "Usage"
+msgstr "Uso"
+
+#: src/widgets/chassis_view.rs:966 src/widgets/chassis_view.rs:1131
+msgid "Clock"
+msgstr "Clock"
+
+#: src/widgets/chassis_view.rs:969
+msgid "Board (GPUS)"
+msgstr "Placa (GPUS)"
+
+#: src/widgets/chassis_view.rs:989
+msgid "Peak {t}"
+msgstr "Pico {t}"
+
+#: src/widgets/chassis_view.rs:991
+msgid "Composite"
+msgstr "Composta"
+
+#: src/widgets/chassis_view.rs:992
+msgid "No sensor"
+msgstr "Sem sensor"
+
+#: src/widgets/chassis_view.rs:1011
+msgid "SSD & USB I/O"
+msgstr "SSD e USB I/O"
+
+#: src/widgets/chassis_view.rs:1013
+msgid "NVMe SSD"
+msgstr "SSD NVMe"
+
+#: src/widgets/chassis_view.rs:1017
+msgid "USB 5V"
+msgstr "USB 5V"
+
+#: src/widgets/chassis_view.rs:1029
+msgid "AC"
+msgstr "CA"
+
+#: src/widgets/chassis_view.rs:1030
+msgid "Battery"
+msgstr "Bateria"
+
+#: src/widgets/chassis_view.rs:1031
+msgid "Power"
+msgstr "Energia"
+
+#: src/widgets/chassis_view.rs:1049
+msgid "Power & Battery"
+msgstr "Energia e bateria"
+
+#: src/widgets/chassis_view.rs:1081
+msgid "Fan 1 · CPU"
+msgstr "Ventoinha 1 · CPU"
+
+#: src/widgets/chassis_view.rs:1098
+msgid "Peak {freq}"
+msgstr "Pico {freq}"
+
+#: src/widgets/chassis_view.rs:1126
+msgid "Die (CPUT)"
+msgstr "Núcleo (CPUT)"
+
+#: src/widgets/chassis_view.rs:1128
+msgid "Package"
+msgstr "Pacote"
+
+#: src/widgets/chassis_view.rs:1134
+msgid "Board (CPUS)"
+msgstr "Placa (CPUS)"
+
+#: src/widgets/chassis_view.rs:1164
+msgid "Memory (DDR5)"
+msgstr "Memória (DDR5)"
+
+#: src/widgets/chassis_view.rs:1196
+msgid "Chassis & Wi-Fi"
+msgstr "Chassi e Wi-Fi"
+
+#: src/widgets/chassis_view.rs:1198
+msgid "Ambient"
+msgstr "Ambiente"
+
+#: src/widgets/chassis_view.rs:1202
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/widgets/chassis_view.rs:1204
+msgid "Wireless"
+msgstr "Sem fio"
+
+#: src/widgets/chassis_view.rs:1799
+msgid "Max"
+msgstr "Máx."
+
+#: src/widgets/chassis_view.rs:1812
+msgid "No thermal sensor"
+msgstr "Sem sensor térmico"
+
+#: src/widgets/chassis_view.rs:1920
+msgid "Charger"
+msgstr "Carregador"
+
+#: src/widgets/curve_editor.rs:1148
+msgid "Release outside grid to delete point"
+msgstr "Solte fora da grelha para eliminar o ponto"
+
+#: src/widgets/curve_editor.rs:1160
+msgid "Point {index} ({kind}): {temp} °C → {rpm} RPM"
+msgstr "Ponto {index} ({kind}): {temp} °C → {rpm} RPM"
+
+#: src/widgets/curve_editor.rs:1170
+msgid "Axis locked"
+msgstr "Eixo bloqueado"
+
+#: src/widgets/curve_editor.rs:1181
+msgid "Cursor: {temp} °C · {rpm} RPM  ({count}/{max} pts)"
+msgstr "Cursor: {temp} °C · {rpm} RPM  ({count}/{max} pts)"
+
+#: src/widgets/curve_editor.rs:1191
+msgid "Solid: kernel steps · Dashed: spline guide  ({count}/{max} pts)"
+msgstr "Sólida: passos núcleo · Tracejada: spline  ({count}/{max} pts)"
+
+#: src/widgets/telemetry_chart.rs:194
+msgid "Now"
+msgstr "Agora"
+
+#: src/widgets/telemetry_chart.rs:218
+msgid "Fan 1 {rpm} RPM"
+msgstr "Vent. 1 {rpm} RPM"
+
+#: src/widgets/telemetry_chart.rs:219
+msgid "Fan 1 RPM"
+msgstr "Vent. 1 RPM"
+
+#: src/widgets/telemetry_chart.rs:221
+msgid "Fan 2 {rpm} RPM"
+msgstr "Vent. 2 {rpm} RPM"
+
+#: src/widgets/telemetry_chart.rs:222
+msgid "Fan 2 RPM"
+msgstr "Vent. 2 RPM"
+
+#: src/widgets/telemetry_chart.rs:249
+msgid "Collecting live telemetry…"
+msgstr "A recolher telemetria…"
