@@ -37,9 +37,14 @@ fn main() -> glib::ExitCode {
         }
     }
 
+    let app_flags = if use_session_bus {
+        gio::ApplicationFlags::NON_UNIQUE
+    } else {
+        gio::ApplicationFlags::FLAGS_NONE
+    };
     let app = adw::Application::builder()
         .application_id(APP_ID)
-        .flags(gio::ApplicationFlags::FLAGS_NONE)
+        .flags(app_flags)
         .build();
 
     app.connect_startup(|_| {

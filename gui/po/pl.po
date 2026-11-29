@@ -1435,3 +1435,7 @@ msgstr "Włączono sterowanie zapisem sprzętu"
 #: src/ui/window.rs:797
 msgid "Switched to read-only mode (fans automatic)"
 msgstr "Przełączono w tryb tylko do odczytu (wentylatory w trybie automatycznym)"
+
+#: src/ui/window.rs:827
+msgid "Profile switched to Quiet (Intelligent cooling disabled)"
+msgstr "Przełączono profil na Cichy (Inteligentne chłodzenie wyłączone)"

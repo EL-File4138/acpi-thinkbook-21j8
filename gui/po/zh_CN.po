@@ -1435,3 +1435,7 @@ msgstr "已开启硬件写入控制"
 #: src/ui/window.rs:797
 msgid "Switched to read-only mode (fans automatic)"
 msgstr "已切换为只读模式（风扇已恢复自动）"
+
+#: src/ui/window.rs:827
+msgid "Profile switched to Quiet (Intelligent cooling disabled)"
+msgstr "性能模式已切换为“静音”（已关闭智能散热）"

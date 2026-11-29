@@ -1435,3 +1435,7 @@ msgstr "Controlo de escrita de hardware ativado"
 #: src/ui/window.rs:797
 msgid "Switched to read-only mode (fans automatic)"
 msgstr "Alterado para modo só de leitura (ventoinhas em automático)"
+
+#: src/ui/window.rs:827
+msgid "Profile switched to Quiet (Intelligent cooling disabled)"
+msgstr "Perfil alterado para Silencioso (Arrefecimento inteligente desativado)"

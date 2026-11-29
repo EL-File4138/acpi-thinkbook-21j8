@@ -1,6 +1,6 @@
 Name:           thinkbook-21j8-gui
 Version:        0.1.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        GTK4/libadwaita desktop GUI for the ThinkBook 21J8 hardware controller
 
 License:        GPL-2.0-only
@@ -63,6 +63,9 @@ cargo test --release --offline --locked
 %{_datadir}/icons/hicolor/scalable/apps/io.github.el_file4138.ThinkBook21J8.svg
 
 %changelog
+* Sun Nov 29 2026 ThinkBook 21J8 Maintainers <noreply@localhost> - 0.1.0-3
+- Fix Overview performance profile slider release commit and Quiet + VAIM switching
+
 * Sat Nov 28 2026 ThinkBook 21J8 Maintainers <noreply@localhost> - 0.1.0-2
 - Add header bar toggle button and read-only banner action for enable_control
 

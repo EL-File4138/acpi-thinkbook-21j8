@@ -3,7 +3,7 @@
 use crate::dbus::{ControllerClient, DbusError, DbusErrorKind};
 use crate::i18n::{tr, tr_fmt};
 use crate::model::{
-    APP_ID, ControllerConfig, ControllerStatus, TelemetryHistory, TelemetrySample,
+    APP_ID, ControllerConfig, ControllerStatus, PolicyRequest, TelemetryHistory, TelemetrySample,
     profile_display_name,
 };
 use crate::prefs::{ColorSchemePref, HISTORY_WINDOWS_S, POLL_INTERVALS_MS, UiPrefs};
@@ -822,10 +822,15 @@ fn spawn_set_control_enabled(core: Rc<AppCore>, enabled: bool) {
 }
 
 fn spawn_set_profile(core: Rc<AppCore>, profile: String) {
-    let label = tr_fmt(
-        "Profile switched to {profile}",
-        &[("profile", &profile_display_name(&profile))],
-    );
+    let clear_vaim = profile == "quiet" && core.status.borrow().policy.flag("vaim");
+    let label = if clear_vaim {
+        tr("Profile switched to Quiet (Intelligent cooling disabled)")
+    } else {
+        tr_fmt(
+            "Profile switched to {profile}",
+            &[("profile", &profile_display_name(&profile))],
+        )
+    };
     let core_clone = Rc::clone(&core);
     if core.busy.get() {
         return;
@@ -837,7 +842,16 @@ fn spawn_set_profile(core: Rc<AppCore>, profile: String) {
     core.busy.set(true);
     render_all(&core);
     glib::MainContext::default().spawn_local(async move {
-        let res = client.set_platform_profile(&profile).await;
+        let res = if clear_vaim {
+            let req = PolicyRequest {
+                base: Some(profile),
+                intelligent: Some(0),
+                ..Default::default()
+            };
+            client.set_policy(&req).await
+        } else {
+            client.set_platform_profile(&profile).await
+        };
         core_clone.busy.set(false);
         match res {
             Ok(()) => {

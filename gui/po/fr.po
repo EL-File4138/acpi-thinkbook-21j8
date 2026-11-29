@@ -1435,3 +1435,7 @@ msgstr "Contrôle matériel activé"
 #: src/ui/window.rs:797
 msgid "Switched to read-only mode (fans automatic)"
 msgstr "Passage en mode lecture seule (ventilateurs en mode automatique)"
+
+#: src/ui/window.rs:827
+msgid "Profile switched to Quiet (Intelligent cooling disabled)"
+msgstr "Profil passé à Silencieux (Refroidissement intelligent désactivé)"

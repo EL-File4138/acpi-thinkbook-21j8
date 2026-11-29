@@ -1435,3 +1435,7 @@ msgstr "Управление оборудованием включено"
 #: src/ui/window.rs:797
 msgid "Switched to read-only mode (fans automatic)"
 msgstr "Переключено в режим «только чтение» (вентиляторы в авторежиме)"
+
+#: src/ui/window.rs:827
+msgid "Profile switched to Quiet (Intelligent cooling disabled)"
+msgstr "Профиль переключён на «Тихий» (Умное охлаждение отключено)"

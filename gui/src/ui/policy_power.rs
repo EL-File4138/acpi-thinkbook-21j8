@@ -724,6 +724,9 @@ impl PolicyPowerPage {
                     {
                         p.syncing.set(true);
                         p.sw_vaqm.set_active(base == "quiet");
+                        if base == "quiet" {
+                            p.intel_combo.set_selected(0);
+                        }
                         match base {
                             "performance" => p.sw_sube.set_active(true),
                             "balanced-performance" => p.sw_sube.set_active(false),

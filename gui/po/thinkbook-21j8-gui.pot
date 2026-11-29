@@ -1430,3 +1430,7 @@ msgstr ""
 #: src/ui/window.rs:797
 msgid "Switched to read-only mode (fans automatic)"
 msgstr ""
+
+#: src/ui/window.rs:827
+msgid "Profile switched to Quiet (Intelligent cooling disabled)"
+msgstr ""

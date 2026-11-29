@@ -7,8 +7,8 @@ use std::time::Duration;
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
-    Box as GtkBox, GestureClick, Label, Orientation, PositionType, PropagationPhase, Scale,
-    ScrolledWindow,
+    Box as GtkBox, EventControllerLegacy, Label, Orientation, PositionType, PropagationPhase,
+    Scale, ScrolledWindow, gdk,
 };
 use libadwaita as adw;
 use libadwaita::prelude::*;
@@ -43,7 +43,7 @@ pub struct OverviewPage {
     chart: TelemetryChart,
     syncing: Rc<Cell<bool>>,
     dragging: Rc<Cell<bool>>,
-    live_profile: Rc<RefCell<String>>,
+    live_base_idx: Rc<Cell<Option<usize>>>,
     pending_timer: Rc<RefCell<Option<glib::SourceId>>>,
 }
 
@@ -54,7 +54,7 @@ impl OverviewPage {
     ) -> Self {
         let syncing = Rc::new(Cell::new(false));
         let dragging = Rc::new(Cell::new(false));
-        let live_profile = Rc::new(RefCell::new(String::new()));
+        let live_base_idx: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
         let pending_timer: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
 
         let content = GtkBox::new(Orientation::Vertical, 18);
@@ -102,58 +102,63 @@ impl OverviewPage {
         profile_group.add(&profile_card);
         content.append(&profile_group);
 
-        // Commit helper: fires on_profile_select only if snapped stage differs from live profile
+        // Commit helper: fires on_profile_select only if snapped stage differs from live base profile
         let commit_stage: Rc<dyn Fn(usize)> = {
-            let live_p = Rc::clone(&live_profile);
+            let live_idx = Rc::clone(&live_base_idx);
             let cb = Rc::clone(&on_profile_select);
             Rc::new(move |idx: usize| {
                 if let Some(&target) = PLATFORM_PROFILES.get(idx)
-                    && live_p.borrow().as_str() != target
+                    && live_idx.get() != Some(idx)
                 {
                     cb(target.to_string());
                 }
             })
         };
 
-        // Pointer drag/click tracking so dragging across stops triggers only one commit on release
-        let click = GestureClick::new();
-        click.set_propagation_phase(PropagationPhase::Capture);
+        // Observe raw press/release in Capture phase so GtkRange's internal GestureDrag/Click
+        // claiming the sequence cannot cancel our release commit.
+        let pointer = EventControllerLegacy::new();
+        pointer.set_propagation_phase(PropagationPhase::Capture);
         {
             let drag = Rc::clone(&dragging);
             let timer = Rc::clone(&pending_timer);
-            click.connect_pressed(move |_, _, _, _| {
-                drag.set(true);
-                if let Some(id) = timer.borrow_mut().take() {
-                    id.remove();
-                }
-            });
-        }
-        {
-            let drag = Rc::clone(&dragging);
             let scale_c = profile_scale.clone();
             let commit = Rc::clone(&commit_stage);
             let sync_c = Rc::clone(&syncing);
-            click.connect_released(move |_, _, _, _| {
-                let drag_i = Rc::clone(&drag);
-                let scale_i = scale_c.clone();
-                let commit_i = Rc::clone(&commit);
-                let sync_i = Rc::clone(&sync_c);
-                glib::idle_add_local_once(move || {
-                    drag_i.set(false);
-                    if !sync_i.get() {
-                        let idx = scale_i.value().round().clamp(0.0, 4.0) as usize;
-                        commit_i(idx);
+            pointer.connect_event(move |_, ev| {
+                match ev.event_type() {
+                    gdk::EventType::ButtonPress | gdk::EventType::TouchBegin => {
+                        drag.set(true);
+                        if let Some(id) = timer.borrow_mut().take() {
+                            id.remove();
+                        }
                     }
-                });
+                    gdk::EventType::ButtonRelease
+                    | gdk::EventType::TouchEnd
+                    | gdk::EventType::TouchCancel
+                        if drag.get() =>
+                    {
+                        let drag_i = Rc::clone(&drag);
+                        let scale_i = scale_c.clone();
+                        let commit_i = Rc::clone(&commit);
+                        let sync_i = Rc::clone(&sync_c);
+                        glib::idle_add_local_once(move || {
+                            drag_i.set(false);
+                            if !sync_i.get() {
+                                let idx = scale_i.value().round().clamp(0.0, 4.0) as usize;
+                                commit_i(idx);
+                            }
+                        });
+                    }
+                    gdk::EventType::GrabBroken => {
+                        drag.set(false);
+                    }
+                    _ => {}
+                }
+                glib::Propagation::Proceed
             });
         }
-        {
-            let drag = Rc::clone(&dragging);
-            click.connect_stopped(move |_| {
-                drag.set(false);
-            });
-        }
-        profile_scale.add_controller(click);
+        profile_scale.add_controller(pointer);
 
         // Value change: snap to integer stops and debounce keyboard navigation
         {
@@ -220,7 +225,7 @@ impl OverviewPage {
             chart,
             syncing,
             dragging,
-            live_profile,
+            live_base_idx,
             pending_timer,
         }
     }
@@ -240,18 +245,18 @@ impl OverviewPage {
         self.profile_scale.set_sensitive(can_write);
 
         let current_prof = status.policy.platform_profile.as_str();
-        *self.live_profile.borrow_mut() = current_prof.to_string();
+        let resolved_idx = profile_to_index(current_prof).or_else(|| {
+            status
+                .policy
+                .inferred_base_profile()
+                .and_then(profile_to_index)
+        });
+        self.live_base_idx.set(resolved_idx);
 
         // Sync slider position from live hardware unless the user is actively dragging/stepping
-        if !self.dragging.get() && self.pending_timer.borrow().is_none() {
-            let target_idx = profile_to_index(current_prof)
-                .or_else(|| {
-                    status
-                        .policy
-                        .inferred_base_profile()
-                        .and_then(profile_to_index)
-                })
-                .unwrap_or(2);
+        // or a profile write is in flight.
+        if !busy && !self.dragging.get() && self.pending_timer.borrow().is_none() {
+            let target_idx = resolved_idx.unwrap_or(2);
             self.syncing.set(true);
             self.profile_scale.set_value(target_idx as f64);
             self.syncing.set(false);
